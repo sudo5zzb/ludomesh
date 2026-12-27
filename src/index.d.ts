@@ -20,8 +20,8 @@ export function connectAdaptiveRoom(invite:string,options?:{signalingUrl?:string
 export type DirectPathProbe={observed?:{host:boolean;reflexive:boolean;ipv6:boolean;udp:boolean};advertised?:{host:boolean;reflexive:boolean;ipv6:boolean;udp:boolean};stunPartialError?:boolean;profile:number;elapsedMs:number;error:string|null;host:boolean;reflexive:boolean;ipv6:boolean;stunUnreachable:boolean;diagnostics:IceDiagnostics|null;remoteReachability:"NOT_TESTED"};
 export function probeDirectPaths(options?:{profiles?:AdaptiveProfile[];rtcFactory?:PeerOptions["rtcFactory"];iceServers?:RTCIceServer[];signal?:AbortSignal;onDiagnostic?:(event:DirectPathProbe)=>void}):Promise<DirectPathProbe[]>;
 
-export type PulseDiagnostics = Omit<ConnectionDiagnostics,"protocol"|"attempts"> & {protocol:3;signalingBodyBytes:number;attempts:Array<ConnectionDiagnostics["attempts"][number] & {proofCount:number;retainedPaths:number;keptPaths:number;txCandidates:number;rxCandidates:number;envelopesSent:number;envelopesReceived:number}>};
+export type PulseDiagnostics = Omit<ConnectionDiagnostics,"protocol"|"attempts"> & {protocol:3;signalingBodyBytes:number;setupHttpRequests:number;socketUpgrades:number;socketFrames:number;attempts:Array<ConnectionDiagnostics["attempts"][number] & {proofCount:number;retainedPaths:number;keptPaths:number;txCandidates:number;rxCandidates:number;envelopesSent:number;envelopesReceived:number}>};
 export type PulseRoom=Room & {readonly connectionDiagnostics:PulseDiagnostics};
 export class PulseConnectionError extends Error {readonly diagnostics:PulseDiagnostics}
 export function createPulseInvite(capacity?:number,options?:{attempts?:number}):string;
-export function connectPulseRoom(invite:string,options?:Parameters<typeof connectAdaptiveRoom>[1]):Promise<PulseRoom>;
+export function connectPulseRoom(invite:string,options?:Parameters<typeof connectAdaptiveRoom>[1] & {setupTransport?:"http"|"socket"}):Promise<PulseRoom>;

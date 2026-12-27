@@ -1,6 +1,6 @@
 {
   "name": "ludomesh",
-  "version": "0.10.0-alpha.2",
+  "version": "0.10.0-alpha.3",
   "private": true,
   "type": "module",
   "description": "Direct peer-to-peer multiplayer SDK for browser and Node games",
@@ -55,7 +55,8 @@
     "typescript": "5.9.3"
   },
   "optionalDependencies": {
-    "werift": "0.29.4"
+    "werift": "0.29.4",
+    "ws": "8.23.1"
   },
   "license": "Apache-2.0",
   "repository": {

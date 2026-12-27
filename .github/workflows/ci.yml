@@ -39,3 +39,8 @@ jobs:
       - run: npm run test:pulse:scale
       - run: npm run test:browser:pulse
       - run: python tests/pulse-hybrid-browser.py
+      - run: node --test tests/pulse-socket.test.js
+      - run: node tests/pulse-socket-fallback.mjs
+      - run: PULSE_SOCKET=1 node tests/pulse-native.mjs 16
+      - run: PULSE_SOCKET=1 python tests/pulse-delayed-browser.py
+      - run: PULSE_SOCKET=1 python tests/pulse-hybrid-browser.py

@@ -20,9 +20,10 @@ const server=http.createServer(async(req,res)=>{
   const file=path==="/"?"examples/arena/index.html":path.slice(1);
   if(!/^(src|examples\/(?:arena|connectivity|pulse))\/[a-zA-Z0-9_.-]+\.(html|js|css)$/.test(file)){res.writeHead(404);res.end("Not found");return;}
   const data=await readFile(root+file);
-  res.writeHead(200,{"content-type":ext[file.split(".").pop()],"cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"});res.end(data);
+  res.writeHead(200,{"content-type":ext[file.split(".").pop()],"cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"});res.end(data);
  }catch(e){if(!res.headersSent)res.writeHead(404);res.end("Not found");}
 });
+pulse.attachSocket(server);
 server.requestTimeout=30000;server.headersTimeout=10000;server.maxHeadersCount=40;server.maxConnections=512;
 server.listen(port,host,()=>console.log("LudoMesh local dev server",server.address()));
 function stop(){pulse.close();adaptive.close();signal.close();server.close();server.closeAllConnections();}process.on("SIGTERM",stop);process.on("SIGINT",stop);

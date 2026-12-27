@@ -20,9 +20,9 @@ JS="""(delay)=>{window.delayedFactory=(config)=>{
   let v=Reflect.get(target,key,target);return typeof v==="function"?v.bind(target):v;
  }});
 };}"""
-START="""async ({code,protocol,delayed})=>{
+START="""async ({code,protocol,delayed,socket})=>{
  const m=await import('/src/index.js');const connect=protocol===2?m.connectAdaptiveRoom:m.connectPulseRoom;
- const opts={signalingUrl:location.origin,setupTimeout:18000,profiles:[{iceServers:[],rtcFactory:delayed?window.delayedFactory:null,gatherTimeout:1000,connectionTimeout:10000}]};
+ const opts={signalingUrl:location.origin,setupTimeout:18000,setupTransport:socket?"socket":"http",profiles:[{iceServers:[],rtcFactory:delayed?window.delayedFactory:null,gatherTimeout:1000,connectionTimeout:10000}]};
  window.pending=connect(code,opts).then(r=>{window.room=r;return {ready:r.ready,report:r.connectionDiagnostics}}).catch(e=>({ready:false,report:e.diagnostics}));
  return true;
 }"""
@@ -39,10 +39,11 @@ try:
    for page in pages:
     page.goto(URL);page.evaluate(JS,2200)
    code=pages[0].evaluate("""async protocol=>{const m=await import('/src/index.js');return (protocol===2?m.createAdaptiveInvite:m.createPulseInvite)(2,{attempts:1})}""",protocol)
-   for page in pages:page.evaluate(START,{"code":code,"protocol":protocol,"delayed":delayed})
+   for page in pages:page.evaluate(START,{"code":code,"protocol":protocol,"delayed":delayed,"socket":os.environ.get("PULSE_SOCKET")=="1"})
    results=[page.evaluate("window.pending") for page in pages]
    assert all(r["ready"]==expected for r in results),json.dumps(results)
    if expected:
+    if os.environ.get("PULSE_SOCKET")=="1":assert all(r["report"]["socketUpgrades"]==1 and r["report"]["setupHttpRequests"]==0 for r in results),results
     assert all(r["report"]["attempts"][0]["proofCount"]==1 for r in results)
     if delayed:assert sum(r["report"]["attempts"][0]["rxCandidates"] for r in results)>0,results
     stats=[page.evaluate("window.room.stats()") for page in pages]

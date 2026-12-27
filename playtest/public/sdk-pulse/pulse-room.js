@@ -2,6 +2,7 @@
 // committing the room. The coordinator sees only bounded encrypted setup mail.
 import {PeerLink} from "./peer.js";
 import {Room} from "./room.js";
+import {PulseSetupSocket} from "./pulse-socket.js";
 import {candidateShape,summarizeSdp} from "./ice-diagnostics.js";
 import {b64,bytes,code,parse,unb64,id,validId,hmac,encrypt,decrypt,timeout} from "./util.js";
 const PREFIX="ZDR3.",sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -14,17 +15,26 @@ const initiates=(a,b,r)=>r%2===0?a<b:a>b;
 function directDesc(d,type){if(d?.type!==type||typeof d.sdp!=="string"||d.sdp.length>32768||Object.keys(summarizeSdp(d.sdp)).some(k=>k.startsWith("relay/")))throw Error("invalid direct-only description");return {type,sdp:d.sdp}}
 const candidateKey=x=>String(x||"").replace(/^a=/,"").trim();
 class Client{
- constructor(base,d,owner,auth,signal,deadline,emit){Object.assign(this,{base,d,owner,auth,signal,deadline,emit,member:b64(bytes(32)),requests:0,cleanupRequests:0,sentBytes:0,receivedBytes:0})}
+ constructor(base,d,owner,auth,signal,deadline,emit,transport){Object.assign(this,{base,d,owner,auth,signal,deadline,emit,member:b64(bytes(32)),requests:0,cleanupRequests:0,sentBytes:0,receivedBytes:0,httpRequests:0});if(transport==="socket"&&globalThis.WebSocket){const u=new URL(base+"/v3/rooms/"+d.room+"/socket");u.protocol=u.protocol==="https:"?"wss:":"ws:";this.socket=new PulseSetupSocket(u.toString(),auth)}}
+ close(){this.socket?.close()}
  async call(stage,body={},cleanup=false){
   const wire=JSON.stringify({peerId:this.owner,memberToken:this.member,...body});let fail=0;
   while(cleanup||Date.now()<this.deadline&&!this.signal?.aborted){
    const ac=new AbortController(),abort=()=>ac.abort(),timer=setTimeout(abort,cleanup?1500:Math.max(1,Math.min(20000,this.deadline-Date.now())));
    if(!cleanup){this.signal?.addEventListener("abort",abort,{once:true});if(this.signal?.aborted)abort()}
    cleanup?this.cleanupRequests++:this.requests++;this.sentBytes+=wire.length;this.emit({event:"signal-request",stage,attempt:body.attempt??null,request:this.requests,cleanup});
-   try{const res=await fetch(this.base+"/v3/rooms/"+this.d.room+"/"+stage,{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+this.auth},body:wire,credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer",signal:ac.signal});
-    const raw=await res.text();if(raw.length>500000)throw Error("signal response too large");this.receivedBytes+=raw.length;const data=JSON.parse(raw);this.emit({event:"signal-response",stage,attempt:body.attempt??null,status:res.status});
-    if(res.status===202)return null;
-    if(!res.ok){const e=Error("signaling HTTP "+res.status);e.permanent=res.status!==429&&res.status<500;e.status=res.status;throw e}
+   try{
+    let status,data;
+    if(this.socket&&!this.socket.disabled){
+     try{const r=await this.socket.call(stage,JSON.parse(wire),ac.signal);status=r.status;data=r.data;this.receivedBytes+=JSON.stringify(data).length}
+     catch(e){this.socket.close();this.emit({event:"setup-transport-fallback",reason:"SOCKET_FAILED"});throw e}
+    }else{this.httpRequests++;
+     const res=await fetch(this.base+"/v3/rooms/"+this.d.room+"/"+stage,{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+this.auth},body:wire,credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer",signal:ac.signal});
+     const raw=await res.text();if(raw.length>500000)throw Error("signal response too large");this.receivedBytes+=raw.length;data=JSON.parse(raw);status=res.status;
+    }
+    this.emit({event:"signal-response",stage,attempt:body.attempt??null,status});
+    if(status===202)return null;
+    if(status<200||status>=300){const e=Error("signaling status "+status);e.permanent=status!==429&&status<500;e.status=status;throw e}
     return data;
    }catch(e){if(cleanup||e.permanent||this.signal?.aborted||++fail>=3||Date.now()>=this.deadline)throw e;await sleep(100*fail)}
    finally{clearTimeout(timer);if(!cleanup)this.signal?.removeEventListener("abort",abort)}
@@ -38,13 +48,13 @@ export class PulseConnectionError extends Error{constructor(d){super("LudoMesh c
  * first. There is an explicit end marker, but success does not wait for it.
  * All gameplay remains on the DTLS/SCTP channels after proof and commit.
  */
-export async function connectPulseRoom(invite,{signalingUrl=globalThis.location?.origin,profiles=[{}],setupTimeout=180000,signal,onDiagnostic=()=>{},rtcFactory=null,iceServers=[]}={}){
+export async function connectPulseRoom(invite,{signalingUrl=globalThis.location?.origin,profiles=[{}],setupTimeout=180000,signal,onDiagnostic=()=>{},rtcFactory=null,iceServers=[],setupTransport="http"}={}){
  const d=parseInvite(invite),base=baseUrl(signalingUrl),owner=id();
- if(!Array.isArray(profiles)||profiles.length<1||profiles.length>3||!Number.isFinite(setupTimeout)||setupTimeout<1000||setupTimeout>180000)throw Error("invalid setup options");
+ if(!["socket","http"].includes(setupTransport)||!Array.isArray(profiles)||profiles.length<1||profiles.length>3||!Number.isFinite(setupTimeout)||setupTimeout<1000||setupTimeout>180000)throw Error("invalid setup options");
  const started=performance.now(),deadline=Date.now()+setupTimeout,events=[],rounds=[];let room=null,success=false,roster;
  const emit=e=>{const value={ms:Math.round(performance.now()-started),...e};if(events.length<512)events.push(value);try{onDiagnostic(value)}catch{}};
- const client=new Client(base,d,owner,await hmac(d.secret,"LM/pulse-auth/3/"+d.room),signal,deadline,emit);
- const report=()=>({protocol:3,capacity:d.capacity,attemptBudget:d.attempts,setupRequests:client.requests,cleanupRequests:client.cleanupRequests,signalingBodyBytes:client.sentBytes+client.receivedBytes,elapsedMs:Math.round(performance.now()-started),success,events:structuredClone(events),attempts:structuredClone(rounds)});
+ const client=new Client(base,d,owner,await hmac(d.secret,"LM/pulse-auth/3/"+d.room),signal,deadline,emit,setupTransport);
+ const report=()=>({protocol:3,capacity:d.capacity,attemptBudget:d.attempts,setupRequests:client.requests,cleanupRequests:client.cleanupRequests,signalingBodyBytes:client.sentBytes+client.receivedBytes,setupHttpRequests:client.httpRequests,socketUpgrades:client.socket?.upgrades??0,socketFrames:client.socket?.frames??0,elapsedMs:Math.round(performance.now()-started),success,events:structuredClone(events),attempts:structuredClone(rounds)});
  try{
   let joined=null;while(!joined)joined=await client.call("join",{capacity:d.capacity,attempts:d.attempts});
   roster=joined.roster;
@@ -191,5 +201,5 @@ export async function connectPulseRoom(invite,{signalingUrl=globalThis.location?
    emit({event:"attempt-retry",attempt:a+1,retained:retained.size,missing:remotes.length-retained.size})
   }
   throw Error("no direct paths");
- }catch(e){room?.close();try{await client.call("leave",{},true)}catch{}emit({event:"failed",reason:signal?.aborted?"CANCELLED":"DIRECT_SETUP_FAILED"});throw new PulseConnectionError(report())}
+ }catch(e){room?.close();try{await client.call("leave",{},true)}catch{}emit({event:"failed",reason:signal?.aborted?"CANCELLED":"DIRECT_SETUP_FAILED"});throw new PulseConnectionError(report())}finally{client.close()}
 }
