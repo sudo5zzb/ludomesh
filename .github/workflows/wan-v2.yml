@@ -1,0 +1,50 @@
+name: Adaptive real-network runner probe
+on:
+  push:
+    branches: ['next/adaptive-connectivity']
+    paths: ['tests/wan-peer.mjs','.github/workflows/wan-v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  invitation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Generate disposable test-only invitation
+        run: node --input-type=module -e "import {createAdaptiveInvite} from './src/index.js';import {writeFileSync} from 'node:fs';writeFileSync('wan-invite.txt',createAdaptiveInvite(2,{attempts:2}));"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: disposable-test-room
+          path: wan-invite.txt
+          retention-days: 1
+  endpoint:
+    needs: invitation
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: disposable-test-room
+          path: .
+      - run: node tests/wan-peer.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wan-report-${{ matrix.os }}
+          path: wan-report.json
+          retention-days: 7
