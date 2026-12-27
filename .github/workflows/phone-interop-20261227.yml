@@ -1,0 +1,64 @@
+name: Phone interoperability (isolated test)
+on:
+  push:
+    branches: [test/phone-interop-20261227]
+permissions:
+  contents: read
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Prepare private ephemeral invitation
+        shell: bash
+        run: |
+          umask 077
+          node --input-type=module <<'JS'
+          import {createAdaptiveInvite} from "./src/index.js";
+          import {publicEncrypt,constants} from "node:crypto";
+          import {writeFileSync} from "node:fs";
+          const pub="-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAwwv0uMrRX+6MMVwYARcY\n6g9D5PkLzOxr3Q0fZTAu9uy/FOvvvoBPeI5fDiEiRL+iDuc/2MP4jojGpyByFkZf\nuZjoUbrEka3Sxbcwv6LrbujF/0EHqjFAIkWJfzPuffIN/0f/MrXbGqWLKcr9nII/\nhyq4dJWA6zT5mwH11MzmX+N/6qOYAgj9jcbI2nDrKvu0/87/b3v/uDSurxeG4L2Z\ntemMXibwJZaW8A/sSm5AQzrm7+DrnbOMFD+lYQi/sfiAODoI8LU4tsMbs4Wqyueu\n3VkgTVcMcQ042bAGhPqDTRQLIcHjGE1ZKWb1cwntGojKm1ZI+YLk8M641tUpXRfY\n2h59x+wp5Iq9KVNW6Sl0r5z4R9aUcZWTV33SfzNZ5OinR0JSgX1kNe/oaWqHc6O0\nJ+fLjwupuVb18t238W0qedIO/PowBtfDhbZ2u57bppx2wX3jXeuyaNkfRbCwv3um\nbzl+xlSdbyQ/oiExCbKVnBA+pdiufbhc8qyFesz6549HAgMBAAE=\n-----END PUBLIC KEY-----";
+          const code=createAdaptiveInvite(2,{attempts:2});
+          writeFileSync("phone-invite-private.txt",code,{mode:0o600});
+          writeFileSync("phone-invite-encrypted.txt",publicEncrypt({key:pub,padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:"sha256"},Buffer.from(code)).toString("base64"));
+          JS
+      - name: Publish encrypted invitation only
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-invite-encrypted
+          path: phone-invite-encrypted.txt
+          retention-days: 1
+      - name: Join deployed SDK and exchange direct probes
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync,writeFileSync,unlinkSync} from "node:fs";
+          import {connectAdaptiveRoom,probeDirectPaths} from "./src/index.js";
+          import {nodeRtcFactory} from "./src/node.js";
+          const code=readFileSync("phone-invite-private.txt","utf8");unlinkSync("phone-invite-private.txt");
+          const rtcFactory=nodeRtcFactory(),profiles=[{iceServers:[{urls:["stun:stun.cloudflare.com:3478","stun:stun.cloudflare.com:53"]}],gatherTimeout:10000,connectionTimeout:18000},{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}],gatherTimeout:15000,connectionTimeout:25000}];
+          let room,preflight=[],sent=0,received=0,responded=0,latencies=[],pending=new Map(),error;
+          try{
+            preflight=await probeDirectPaths({profiles,rtcFactory});
+            console.log("PREFLIGHT",JSON.stringify(preflight.map(x=>({host:x.host,reflexive:x.reflexive,local:x.diagnostics?.rtc?.local}))));
+            room=await connectAdaptiveRoom(code,{signalingUrl:"https://ludomesh.omnimoke.com",profiles,rtcFactory,setupTimeout:180000,onDiagnostic:e=>{if(e.event==="attempt-diagnostics")console.log("ATTEMPT",JSON.stringify({attempt:e.attempt,ok:e.ok,stage:e.stage,pairs:e.pairs.map(p=>({classification:p.classification,localSdp:p.localSdp,remoteSdp:p.remoteSdp,rtc:p.rtc,stunErrors:p.stunErrors}))}));else console.log("EVENT",JSON.stringify(e))}});
+            console.log("CONNECTED",room.signalingRequests);
+            room.on("message",({from,data})=>{if(typeof data!=="string"||data.length>256)return;let m;try{m=JSON.parse(data)}catch{return}if(m.test==="ping"&&Number.isSafeInteger(m.n)){if(room.send(from,JSON.stringify({test:"pong",n:m.n}),{channel:"fast"}))responded++}if(m.test==="pong"&&pending.has(m.n)){latencies.push(performance.now()-pending.get(m.n));pending.delete(m.n);received++}});
+            const start=Date.now();
+            for(let n=0;Date.now()-start<90000;n++){for(const id of room.connectedPeers)if(room.send(id,JSON.stringify({test:"ping",n}),{channel:"fast"})){pending.set(n,performance.now());sent++}await new Promise(r=>setTimeout(r,1000));if(n%5===4){const s=await room.stats();console.log("MEASURE",JSON.stringify({sent,received,responded,transport:Object.values(s.pairs)[0],signaling:room.signalingRequests}))}}
+          }catch(e){error=e.diagnostics||{name:e.name};console.log("FAILED",JSON.stringify(error))}
+          finally{const l=latencies.sort((a,b)=>a-b);let stats;try{stats=await room?.stats()}catch{};const result={preflight,sent,received,responded,p50:l[Math.floor(l.length*.5)],p95:l[Math.min(l.length-1,Math.floor(l.length*.95))],error,stats};writeFileSync("phone-report.json",JSON.stringify(result,null,2));console.log("REPORT",JSON.stringify({sent,received,responded,p50:result.p50,p95:result.p95,transport:stats?Object.values(stats.pairs)[0]:null,success:!!room&&received>0&&responded>0}));room?.close();process.exit(room&&received>0&&responded>0?0:1)}
+          JS
+      - name: Preserve redacted report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-redacted-report
+          path: phone-report.json
+          if-no-files-found: ignore
+          retention-days: 1
