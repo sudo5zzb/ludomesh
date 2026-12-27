@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1020"><title>LudoMesh · 星际球场</title><link rel="stylesheet" href="./style.css"></head>
+<body><main>
+<header><div class="brand"><span class="logo">◈</span> LUDOMESH <span class="beta">PUBLIC TEST</span></div><div id="connection" class="pill">● 尚未连接</div></header>
+<section class="hero"><p class="eyebrow">CONSTELLATION / P2P FIELD TEST</p><h1>星际球场<span>.</span></h1><p>两台设备，一场直接对战。用手机流量和电脑 Wi-Fi 验证真实公网 P2P。</p></section>
+<div class="layout"><section class="court-card">
+<div class="scorebar"><div class="team cyan">蓝方 <b id="s0">0</b></div><div class="scorecenter"><span id="role">等待连接</span><small>先到 7 分获胜</small></div><div class="team pink"><b id="s1">0</b> 红方</div></div>
+<div class="court"><canvas id="canvas" width="800" height="480" aria-label="双人乒乓对战场地"></canvas><div id="overlay"><strong>等待玩家</strong><small>创建邀请或加入对战</small></div></div>
+<div class="controls"><button class="control" id="up" aria-label="向上">▲ 上</button><button class="control" id="down" aria-label="向下">▼ 下</button><span>电脑 ↑ ↓ / W S<br>手机拖动球场或按住按钮</span></div>
+</section>
+<aside class="side">
+<section class="card pairing"><h2>建立直连</h2><p>无需注册或游戏服务器。邀请与应答仅在两端私下交换。</p><label class="check"><input type="checkbox" id="stun" checked> 使用公共 STUN 发现公网地址</label><div class="actions"><button class="primary" id="host">创建邀请</button><button id="reset">离开 / 重试</button></div>
+<label for="incoming">粘贴邀请、应答或完整链接</label><textarea id="incoming" rows="2" placeholder="ZDP1… / ZDA1… / https://…#…"></textarea><button class="wide" id="apply">处理邀请 / 应答</button>
+<div id="out-wrap" hidden><label id="out-label" for="outgoing">发送给另一台设备</label><textarea id="outgoing" rows="2" readonly></textarea><button class="primary wide" id="copy">复制链接</button><button class="wide" id="share" hidden>分享链接</button></div>
+<p id="status" role="status" aria-live="polite">准备就绪。建议电脑先创建邀请。</p>
+<details><summary>怎么进行跨网测试？</summary><ol><li>电脑使用 Wi-Fi，创建邀请并复制链接。</li><li>手机关闭 Wi-Fi，用流量打开邀请链接，点“加入并生成应答”。</li><li>把手机复制的应答链接发回电脑，粘贴后点击处理。电脑原页面不要刷新。</li><li>两端显示直连后即可对战。测试期间请保持浏览器在前台。</li></ol></details></section>
+<section class="card metrics"><div class="card-head"><h2>网络实验室</h2><span class="mini">LIVE</span></div><div class="metricgrid"><div><small>应用往返延迟</small><b id="rtt">—</b></div><div><small>ICE 连接路径</small><b id="path">—</b></div><div><small>已确认帧</small><b id="frames">0</b></div><div><small>状态校验 / 冲突</small><b id="hash">0 / 0</b></div><div><small>流量收 / 发</small><b id="traffic">—</b></div><div><small>游戏信令调用</small><b>0</b></div></div><p id="diag">等待 ICE 候选路径；不使用 TURN 中继。</p><button class="wide" id="report">复制诊断报告</button></section></aside></div>
+<footer><span>SDK v0.8.0-beta.1 · <a href="https://github.com/sudo5zzb/ludomesh" target="_blank" rel="noopener">Apache-2.0 / GitHub</a></span><span>静态网页托管 · 无游戏后端 · 不承诺所有 NAT 可直连</span></footer>
+</main><script type="module" src="./game.js"></script></body></html>

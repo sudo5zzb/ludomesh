@@ -1,0 +1,1 @@
+{"name":"ludomesh-playtest","private":true,"version":"0.1.0","type":"module","scripts":{"deploy":"wrangler deploy","dev":"wrangler dev","check":"node --check worker.mjs && node --check public/arena.js"},"devDependencies":{"wrangler":"4.177.0"}}
