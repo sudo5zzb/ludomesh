@@ -8,3 +8,8 @@ async function demo(){
  const m=await createPeerInvite();const j=await joinPeerInvite(m.invite);await m.accept(j.answer);m.link.close();j.link.close();
 }
 void demo;
+
+import {createAdaptiveInvite,connectAdaptiveRoom,probeDirectPaths,DirectConnectionError,type AdaptiveRoom,type ConnectionDiagnostics} from "../src/index.js";
+const adaptiveInvite:string=createAdaptiveInvite(2,{attempts:2});
+async function adaptiveTypecheck():Promise<ConnectionDiagnostics|null>{try{const room:AdaptiveRoom=await connectAdaptiveRoom(adaptiveInvite,{signalingUrl:"https://example.com",profiles:[{iceServers:[]},{gatherTimeout:15000}],onDiagnostic:e=>void e});await probeDirectPaths({profiles:[{iceServers:[]}]});return room.connectionDiagnostics}catch(e){return e instanceof DirectConnectionError?e.diagnostics:null}}
+void adaptiveTypecheck;

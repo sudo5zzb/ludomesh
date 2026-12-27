@@ -110,3 +110,7 @@ into the beta WebRTC SDK. See [research README](research/README.md).
 
 [Apache-2.0](LICENSE). See [SECURITY.md](SECURITY.md) for friend-room trust boundaries
 and the [production gates](docs/RELEASE_GATES.md) for outstanding validation.
+
+## Adaptive direct connectivity candidate (0.9.0-alpha.1)
+
+The opt-in ZDR2 API (`createAdaptiveInvite`, `connectAdaptiveRoom`, `probeDirectPaths`) adds candidate-only diagnostics, a bounded multi-attempt handshake and an all-peer verification barrier. ICE configuration remains explicit and TURN is rejected. The legacy ZDR1 API remains available. First-attempt success normally costs four setup requests per participant, full retry adds three more; no signaling is needed during game traffic. See [public network acceptance plan and local evidence](docs/PUBLIC-NETWORK-ACCEPTANCE.zh-CN.md). This is an alpha candidate, not certified production WAN connectivity.

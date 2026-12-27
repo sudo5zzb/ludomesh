@@ -1,3 +1,4 @@
+import {newIceTrace,classifyIce} from "./ice-diagnostics.js";
 import {Emitter,timeout,checkSize,code,parse,id,b64,bytes,unb64,encrypt,decrypt} from "./util.js";
 const LIMITS={reliable:16384,fast:1200,control:48000};
 const BUFFERS={reliable:262144,fast:16384,control:131072};
@@ -15,11 +16,11 @@ function waitEvent(target,events,test,ms,signal){
  for(const name of events)target.addEventListener(name,check);signal?.addEventListener("abort",abort,{once:true});timer=setTimeout(()=>finish(Error("connection or ICE timeout")),ms);if(signal?.aborted)abort();else check();});
 }
 export class PeerLink extends Emitter{
- #pc;#channels={};#closed=false;#remoteFP=null;#abort=new AbortController();#busy=false;#ready=false;#state="new";#received=0;#sent=0;#dropped=0;#gatherTimedOut=0;
+ #pc;#channels={};#closed=false;#remoteFP=null;#abort=new AbortController();#busy=false;#ready=false;#state="new";#received=0;#sent=0;#dropped=0;#gatherTimedOut=0;#trace;
  constructor({initiator=false,iceServers=[],gatherTimeout=10000,connectionTimeout=20000,rtcFactory=null}={}){
   super();if(!rtcFactory&&!globalThis.RTCPeerConnection)throw Error("WebRTC unavailable; Node users can supply the optional nodeRtcFactory");
   this.initiator=!!initiator;this.gatherTimeout=Math.max(1000,Math.min(30000,gatherTimeout));this.connectionTimeout=Math.max(1000,Math.min(60000,connectionTimeout));
-  const config=rtcConfig(iceServers);this.#pc=rtcFactory?rtcFactory(config):new RTCPeerConnection(config);
+  const config=rtcConfig(iceServers);this.#pc=rtcFactory?rtcFactory(config):new RTCPeerConnection(config);this.#trace=newIceTrace(this.#pc,iceServers);
   this.#pc.addEventListener("connectionstatechange",()=>this.#update());
   this.#pc.addEventListener("iceconnectionstatechange",()=>this.#update());
   this.#pc.addEventListener("datachannel",e=>{if(this.initiator){e.channel.close();return;}this.#attach(e.channel);});
@@ -60,6 +61,7 @@ export class PeerLink extends Emitter{
  }
  send(data,{channel="reliable"}={}){if(!Object.hasOwn(LIMITS,channel))throw Error("invalid channel");const size=checkSize(data,LIMITS[channel]);const c=this.#channels[channel];if(!this.connected||c?.readyState!=="open"||c.bufferedAmount+size>BUFFERS[channel]){this.#dropped++;return false;}
   try{c.send(data);this.#sent++;return true;}catch{this.#dropped++;return false;}}
+ async diagnostics(){const d=await this.#trace.snapshot();return {...d,classification:this.connected?"CONNECTED":classifyIce({...d,dataChannelsReady:false}),dataChannels:Object.fromEntries(Object.entries(this.#channels).map(([name,c])=>[name,c.readyState])),gatherTimeouts:this.#gatherTimedOut};}
  async stats(){const s=await this.#pc.getStats();let selected=null;for(const r of s.values())if(r.type==="transport"&&r.selectedCandidatePairId)selected=s.get(r.selectedCandidatePairId);if(!selected)for(const r of s.values())if(r.type==="candidate-pair"&&r.state==="succeeded"&&r.nominated){selected=r;break;}
  const local=selected?s.get(selected.localCandidateId):null,remote=selected?s.get(selected.remoteCandidateId):null;
  return {connected:this.connected,state:this.state,sent:this.#sent,received:this.#received,dropped:this.#dropped,gatherTimeouts:this.#gatherTimedOut,rttMs:selected?.currentRoundTripTime!=null?selected.currentRoundTripTime*1000:null,bytesSent:selected?.bytesSent??null,bytesReceived:selected?.bytesReceived??null,localCandidateType:local?.candidateType??null,remoteCandidateType:remote?.candidateType??null,relayed:local?.candidateType==="relay"||remote?.candidateType==="relay"};}

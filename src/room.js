@@ -20,14 +20,15 @@ class Signaling{
  }
 }
 export class Room extends Emitter{
- #links=new Map();#secret;#closed=false;#room;#repair=new Map();#seen=new Map();#autoTimers=new Map();#generation=new Map();
- constructor(room,secret,peerId,roster){super();this.#room=room;this.#secret=secret;this.id=peerId;this.roster=Object.freeze([...roster]);this.signalingRequests=0;}
+ #links=new Map();#secret;#closed=false;#room;#repair=new Map();#seen=new Map();#autoTimers=new Map();#generation=new Map();#repairEnabled;
+ constructor(room,secret,peerId,roster,{repairEnabled=true}={}){super();this.#repairEnabled=repairEnabled;this.#room=room;this.#secret=secret;this.id=peerId;this.roster=Object.freeze([...roster]);this.signalingRequests=0;}
  get connectedPeers(){return [...this.#links].filter(([,p])=>p.connected).map(([i])=>i);}
+ _activateRepair(){this.#repairEnabled=true;}
  get ready(){return !this.#closed&&this.connectedPeers.length===this.roster.length-1;}
  link(peerId){return this.#links.get(peerId);}
  _add(peerId,link){if(this.#closed||this.#links.has(peerId))throw Error("invalid link");this.#links.set(peerId,link);this.#generation.set(peerId,0);
   link.on("message",(data,channel)=>this.emit("message",{from:peerId,data,channel}));
-  link.on("state",state=>{this.emit("peerState",{peerId,state});if(state==="connected"){clearTimeout(this.#autoTimers.get(peerId));this.#autoTimers.delete(peerId);}else if(["disconnected","failed"].includes(state)&&!this.#autoTimers.has(peerId)){
+  link.on("state",state=>{this.emit("peerState",{peerId,state});if(state==="connected"){clearTimeout(this.#autoTimers.get(peerId));this.#autoTimers.delete(peerId);}else if(this.#repairEnabled&&["disconnected","failed"].includes(state)&&!this.#autoTimers.has(peerId)){
     const timer=setTimeout(()=>{this.#autoTimers.delete(peerId);if(!link.connected&&this.connectedPeers.some(x=>x!==peerId))this.restartPeer(peerId).catch(error=>this.emit("repairError",{peerId,error}));},1500);this.#autoTimers.set(peerId,timer);}});
   link.on("control",data=>{this.#control(peerId,data).catch(error=>this.emit("repairError",{peerId,error}));});
  }
@@ -51,16 +52,16 @@ export class Room extends Emitter{
   if(!this.#remember("dest/"+m.id))return;
   const payload=await decrypt(this.#secret,signalAAD(this.#room,m.from,m.to,"repair/"+m.kind+"/"+m.id),m.sealed);
   const link=this.#links.get(m.from);if(!link)return;
-  if(m.kind==="request"&&this.id<m.from){if(this.#repair.has(m.from))return;this.restartPeer(m.from).catch(error=>this.emit("repairError",{peerId:m.from,error}));return;}
-  if(m.kind==="offer"&&m.from<this.id){
+  if(m.kind==="request"&&link.initiator){if(this.#repair.has(m.from))return;this.restartPeer(m.from).catch(error=>this.emit("repairError",{peerId:m.from,error}));return;}
+  if(m.kind==="offer"&&!link.initiator){
     const gen=payload.gen;if(!Number.isInteger(gen)||gen<=this.#generation.get(m.from)||gen>this.#generation.get(m.from)+8)return;
     const answer=await link.answer(payload.description);this.#generation.set(m.from,gen);await this.#route(m.from,"answer",{gen,description:answer});this.emit("repaired",{peerId:m.from,generation:gen});return;
   }
-  if(m.kind==="answer"&&this.id<m.from){const pending=this.#repair.get(m.from);if(!pending||pending.gen!==payload.gen)return;await link.accept(payload.description);this.#generation.set(m.from,pending.gen);pending.resolve();this.emit("repaired",{peerId:m.from,generation:pending.gen});}
+  if(m.kind==="answer"&&link.initiator){const pending=this.#repair.get(m.from);if(!pending||pending.gen!==payload.gen)return;await link.accept(payload.description);this.#generation.set(m.from,pending.gen);pending.resolve();this.emit("repaired",{peerId:m.from,generation:pending.gen});}
  }
  async restartPeer(peerId){
   if(this.#closed)throw Error("room closed");const link=this.#links.get(peerId);if(!link)throw Error("unknown peer");
-  if(this.id>peerId){await this.#route(peerId,"request",{});return {requested:true};}
+  if(!link.initiator){await this.#route(peerId,"request",{});return {requested:true};}
   if(this.#repair.has(peerId))throw Error("repair already in progress");
   if(!this.connectedPeers.some(x=>x!==peerId)&&!link.connected)throw Error("no participant repair path");
   const gen=this.#generation.get(peerId)+1;this.#generation.set(peerId,gen);

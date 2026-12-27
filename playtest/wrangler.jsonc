@@ -3,9 +3,45 @@
   "name": "ludomesh-playtest",
   "main": "worker.mjs",
   "compatibility_date": "2026-12-01",
-  "workers_dev": true,
-  "assets": { "directory": "./public", "binding": "ASSETS" },
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "RoomSignal" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomSignal"] }],
-  "observability": { "enabled": false }
+  "workers_dev": false,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ROOMS",
+        "class_name": "RoomSignal"
+      },
+      {
+        "name": "ADAPTIVE_ROOMS",
+        "class_name": "AdaptiveSignalObject"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "RoomSignal"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "AdaptiveSignalObject"
+      ]
+    }
+  ],
+  "observability": {
+    "enabled": false
+  },
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "ludomesh.omnimoke.com",
+      "custom_domain": true
+    }
+  ]
 }

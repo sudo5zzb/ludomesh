@@ -1,6 +1,6 @@
 {
   "name": "ludomesh",
-  "version": "0.8.0-beta.1",
+  "version": "0.9.0-alpha.1",
   "private": true,
   "type": "module",
   "description": "Direct peer-to-peer multiplayer SDK for browser and Node games",
@@ -37,10 +37,13 @@
   },
   "scripts": {
     "start": "node server/serve.js",
-    "test": "node --test tests/core.test.js",
+    "test": "node --test tests/core.test.js tests/adaptive.test.js tests/adaptive-edge.test.js",
     "test:browser": "python tests/browser_e2e.py",
     "typecheck": "tsc --noEmit -p tests/tsconfig.json",
-    "test:native": "node tests/native-room-e2e.mjs 10 120 50"
+    "test:native": "node tests/native-room-e2e.mjs 10 120 50",
+    "test:adaptive": "node tests/adaptive-native.mjs 4 && node tests/adaptive-unreachable.mjs",
+    "test:adaptive:scale": "node tests/adaptive-native.mjs 16",
+    "test:browser:adaptive": "python tests/adaptive-browser-e2e.py"
   },
   "bin": {
     "ludomesh-dev": "server/serve.js"

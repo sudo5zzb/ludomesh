@@ -1,3 +1,4 @@
+import {createAdaptiveSignaling} from "./adaptive-signaling.js";
 import http from "node:http";
 import {timingSafeEqual} from "node:crypto";
 const ID=/^[A-Za-z0-9_-]{22}$/, TOKEN=/^[A-Za-z0-9_-]{43}$/;
@@ -66,4 +67,4 @@ export function createSignaling({ttlMs=180000,waitMs=20000,maxRooms=64,maxPendin
  }
  return {api,stats:()=>({rooms:rooms.size,pending,requests,expired,storedBytes:[...rooms.values()].reduce((a,r)=>a+r.bytes,0)}),close:()=>{clearInterval(interval);for(const r of rooms.values())stopRoom(r);rooms.clear();}};
 }
-export function createSignalingServer(options={}){const s=createSignaling(options);const server=http.createServer(async(req,res)=>{try{if(!await s.api(req,res))json(res,404,{error:"not found"});}catch{json(res,500,{error:"internal error"});}});server.requestTimeout=30000;server.headersTimeout=10000;server.maxHeadersCount=40;server.maxConnections=512;server.on("close",()=>s.close());return {server,stats:s.stats};}
+export function createSignalingServer(options={}){const s=createSignaling(options),adaptive=createAdaptiveSignaling(options);const server=http.createServer(async(req,res)=>{try{if(!await adaptive.api(req,res)&&!await s.api(req,res))json(res,404,{error:"not found"});}catch{json(res,500,{error:"internal error"});}});server.requestTimeout=30000;server.headersTimeout=10000;server.maxHeadersCount=40;server.maxConnections=512;server.on("close",()=>{s.close();adaptive.close()});return {server,stats:s.stats,adaptiveStats:adaptive.stats};}

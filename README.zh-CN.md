@@ -110,3 +110,21 @@ Node/Electron 需保留可选 werift 依赖（浏览器不需要它）。
 [生产门槛](docs/RELEASE_GATES.md) · [安全](SECURITY.md)。
 
 当前源码公开于 GitHub，采用 [Apache-2.0](LICENSE)；npm 注册表尚未发布。
+
+## 公网直连可靠性候选 (0.9.0-alpha.1)
+
+新增 ZDR2 有界协商重试、ICE 候选预检、失败前隐私诊断和全端验证门槛。v1 API 保留。默认不使用任何公共 STUN；应用明确配置时才进行地址发现：
+
+```js
+import {createAdaptiveInvite, connectAdaptiveRoom, probeDirectPaths} from "ludomesh";
+const profiles = [
+  {iceServers:[{urls:"stun:stun.cloudflare.com:3478"}], connectionTimeout:18000},
+  {iceServers:[{urls:"stun:stun.l.google.com:19302"}], connectionTimeout:25000}
+];
+const probe = await probeDirectPaths({profiles}); // 本机发现，不等于公网对端可达
+const invite = createAdaptiveInvite(2,{attempts:2}); // 私下分享给另一端
+const room = await connectAdaptiveRoom(invite,{signalingUrl:location.origin,profiles});
+console.log(room.connectionDiagnostics);
+```
+
+新协议的首轮建连通常为 4 次请求/客户端；重试会增加建连请求。游戏过程中仍无信令。使用 Node 信令服务器或 SQLite Durable Object 适配器。生产验收边界与本地测试记录见 [公网可靠性验收](docs/PUBLIC-NETWORK-ACCEPTANCE.zh-CN.md)。未达到真实公网生产发布门槛。
