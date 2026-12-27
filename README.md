@@ -14,7 +14,7 @@ We keep research results separate from actual consumer-network validation.
 
 ## Quick start
 
-Requires Node.js 20+.
+Requires Node.js 20+ for the dependency-free browser SDK and signaling server. **Node.js 22+ is required for the optional native WebRTC adapter and the Node terminal game** (Werift 0.29.4).
 
 ```sh
 git clone https://github.com/sudo5zzb/ludomesh.git

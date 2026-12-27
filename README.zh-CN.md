@@ -15,6 +15,8 @@
 
 ## 五分钟启动（Node 20+，开发机）
 
+浏览器 SDK 与信令服务支持 Node 20+；Node 终端对战及可选 Werift WebRTC 适配器需要 Node 22+。
+
 ```bash
 npm ci
 npm start

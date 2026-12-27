@@ -15,7 +15,9 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run typecheck
-      - run: node tests/native_webrtc_smoke.mjs
+      # Werift 0.29.4 requires Node >=22. Node 20 covers dependency-free core and server only.
+      - if: matrix.node != 20
+        run: node tests/native_webrtc_smoke.mjs
   real-browser:
     runs-on: ubuntu-latest
     steps:

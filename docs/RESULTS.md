@@ -47,3 +47,7 @@ npm audit 本次运行时依赖报告0已知漏洞，不是独立审计。
 [IETF ICE RFC8445](https://datatracker.ietf.org/doc/html/rfc8445)。
 现有标准提供 ICE、DTLS、SCTP 基础能力，项目创新候选是低资源组房、参与者
 辅助重协商、无中心游戏权威与未来多尺度星群整合；不是首创WebRTC或P2P。
+
+## 首次 GitHub CI 的新增证据
+
+Release v0.8.0-beta.1 的 [CI](https://github.com/sudo5zzb/ludomesh/actions/runs/52065019893) 在 Linux/macOS/Windows 的 Node 22 和 24 六组测试全部通过。GitHub 的真实 Chromium 双独立浏览器直接连接和消息收发通过；四端浏览器用例随后在测试脚本中触发 CSP 的 eval 限制，尚未完成。Node 20 的可选 Werift 0.29.4 原生适配器需要 Node 22 或更新版本，CI 将 Node 20 的覆盖范围明确限制为无依赖核心及信令；Windows Node 20 的测试路径 glob 已改为显式文件名。主分支修复测试脚本，不回写已经发布的 beta 标签。
