@@ -12,7 +12,8 @@ export async function probeDirectPaths({profiles=[{}],rtcFactory=null,iceServers
   try{if(signal?.aborted)throw Error("cancelled");link=new PeerLink({initiator:true,iceServers:p.iceServers??iceServers,gatherTimeout:p.gatherTimeout??10000,connectionTimeout:1000,rtcFactory:p.rtcFactory??rtcFactory});await link.offer();}catch{error=signal?.aborted?"CANCELLED":"GATHER_FAILED"}
   finally{if(link){try{diagnostics=await timeout(link.diagnostics(),2000,"diagnostic deadline")}catch{}link.close()}signal?.removeEventListener("abort",abort)}
   const keys=Object.keys(diagnostics?.localSdp||{}),host=keys.some(s=>s.startsWith("host/")),reflexive=keys.some(s=>s.startsWith("srflx/")),ipv6=keys.some(s=>s.endsWith("/ipv6"));
-  const result={profile:index+1,elapsedMs:Math.round(performance.now()-start),error,host,reflexive,ipv6,stunUnreachable:!!diagnostics?.configuredServers?.length&&!!diagnostics?.stunErrors.some(e=>e.code===701),diagnostics,remoteReachability:"NOT_TESTED"};
+  const observed=Object.keys(diagnostics?.rtc?.local||{}),observedTypes={host:observed.some(x=>x.startsWith("host/")),reflexive:observed.some(x=>x.startsWith("srflx/")),ipv6:observed.some(x=>x.endsWith("/ipv6")),udp:observed.some(x=>x.includes("/udp/"))};
+  const result={observed:observedTypes,advertised:{host,reflexive,ipv6,udp:keys.some(x=>x.includes("/udp/"))},stunPartialError:!!diagnostics?.stunErrors?.some(e=>e.code===701),profile:index+1,elapsedMs:Math.round(performance.now()-start),error,host,reflexive,ipv6,stunUnreachable:!!diagnostics?.configuredServers?.length&&!reflexive&&!observedTypes.reflexive&&!!diagnostics?.stunErrors.some(e=>e.code===701),diagnostics,remoteReachability:"NOT_TESTED"};
   try{onDiagnostic(result)}catch{}return result;
  }))
 }

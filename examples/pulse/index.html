@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LudoMesh · Pulse v3 · SDK 公网连接实验台</title><link rel="stylesheet" href="./pulse.css"></head><body><main>
+<header><p>LUDOMESH / PULSE CONNECTIVITY V3</p><h1>Pulse v3 · SDK 公网连接实验台</h1><p>增量交换地址，要求每条真实数据通道双向挑战成功后才认定连接。禁止 TURN 和应用层中继。</p></header>
+<section><h2>01 · 本机网络能力（可选）</h2><label><input id="cf" type="checkbox" checked> 允许 Cloudflare 公共 STUN（3478 / 53）</label><label><input id="google" type="checkbox"> 允许 Google 公共 STUN（19302，测试可选）</label><p>第三方公共 STUN 仅用于地址发现；不会转发测试数据。选择后才访问对应服务。</p><button id="probe">运行本机候选探测</button><pre id="preflight">尚未测试</pre></section>
+<section><h2>02 · 双设备或多人直接连接</h2>
+<label>席位 <input type="number" id="capacity" value="2" min="2" max="16"></label><label>最大直连尝试 <select id="attempts"><option>1</option><option selected>2</option><option>3</option></select></label><div class="row"><button id="create">创建并加入房间</button><button id="join">加入邀请</button><button id="cancel">取消 / 退出</button></div>
+<label>邀请链接或邀请码<textarea id="invite" rows="2"></textarea></label><button id="copyInvite">复制邀请链接</button><p id="state" role="status">等待测试</p>
+<div class="metrics"><div>双向验证 <b id="links">—</b></div><div>建连 HTTP 请求 <b id="requests">0</b></div><div>发起探针/应答 <b id="pings">0 / 0</b></div><div>RTT P50 / P95 <b id="rtt">—</b></div><div>直连确认 <b id="direct">尚未确认</b></div><div>连接后信令 <b>0（无游戏）</b></div></div>
+<p>连接成功后每秒通过 Fast DataChannel 发送一个探针。数据不通过 Worker。网络切换后观察连接状态。</p><label>测试对端 <select id="peer"></select></label><button id="repair">测试 ICE 重协商</button>
+</section><section><h2>03 · 完整诊断（无 IP、端口号、密钥或 SDP）</h2><div class="row"><button id="download">保存 JSON</button><button id="copyReport">复制 JSON</button></div><pre id="trace">等待测试</pre></section><footer>地址探测会区分已发现与已公布地址；部分 STUN 错误不等于全部不可达。即使多个 STUN 可用，受限网络仍可能无法直连。SDK 生产发布需依据真实公网矩阵验证。</footer>
+</main><script type="module" src="./pulse.js"></script></body></html>

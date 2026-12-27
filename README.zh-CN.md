@@ -128,3 +128,6 @@ console.log(room.connectionDiagnostics);
 ```
 
 新协议的首轮建连通常为 4 次请求/客户端；重试会增加建连请求。游戏过程中仍无信令。使用 Node 信令服务器或 SQLite Durable Object 适配器。生产验收边界与本地测试记录见 [公网可靠性验收](docs/PUBLIC-NETWORK-ACCEPTANCE.zh-CN.md)。未达到真实公网生产发布门槛。
+
+## Pulse v3 研发分支（非生产发行）
+真实消费网络失败后独立重构：`createPulseInvite` / `connectPulseRoom` 与 `ZDR3` 邀请使用增量 ICE 信箱和双向数据挑战，独立运行，无 TURN。详见 [Pulse v3 证据、实现与验收](docs/PULSE-V3.zh-CN.md)。旧 v2 API 仍保留。原生端新增 `discoverUdpMapping`，仅测可观察到的映射差异，不推断完整 NAT 类型。

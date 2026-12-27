@@ -34,14 +34,18 @@ export function summarizeRtcStats(report){
  return {available:true,...types,pairs};
 }
 export function newIceTrace(pc,iceServers=[]){
- const start=performance.now(),timeline=[],errors=[],candidates={};const stunUrls=iceServers.flatMap(s=>Array.isArray(s?.urls)?s.urls:[s?.urls]).filter(x=>typeof x==="string").slice(0,32);const configuredServers=stunUrls.map((url,index)=>({slot:index+1,endpoint:safeStunUrl(url)}));const at=()=>Math.round(performance.now()-start);
+ const start=performance.now(),timeline=[],errors=[],candidates={},peak={samples:0,checksSent:0,responsesReceived:0,succeeded:0,nominated:0};const stunUrls=iceServers.flatMap(s=>Array.isArray(s?.urls)?s.urls:[s?.urls]).filter(x=>typeof x==="string").slice(0,32);const configuredServers=stunUrls.map((url,index)=>({slot:index+1,endpoint:safeStunUrl(url)}));const at=()=>Math.round(performance.now()-start);
  function push(event,value){if(timeline.length<64)timeline.push({ms:at(),event,value:label(value,STATES)})}
  function observe(){push("ice",pc.iceConnectionState);push("gather",pc.iceGatheringState);push("connection",pc.connectionState)}
  for(const [event,key] of [["iceconnectionstatechange","iceConnectionState"],["icegatheringstatechange","iceGatheringState"],["connectionstatechange","connectionState"],["signalingstatechange","signalingState"]])pc.addEventListener(event,()=>push(event,pc[key]));
  pc.addEventListener("icecandidate",ev=>{if(!ev?.candidate)return;const d=candidateShape(ev.candidate.candidate);if(d){const k=d.type+"/"+d.protocol+"/"+d.family;candidates[k]=(candidates[k]||0)+1}});
  pc.addEventListener("icecandidateerror",ev=>{if(errors.length<32)errors.push({ms:at(),code:Number.isInteger(ev?.errorCode)?ev.errorCode:null,server:safeStunUrl(ev?.url),slot:stunUrls.indexOf(ev?.url)>=0?stunUrls.indexOf(ev.url)+1:null})});
  observe();
- return {async snapshot(){let rtc;try{rtc=summarizeRtcStats(await pc.getStats())}catch{rtc={available:false}}return {elapsedMs:at(),iceState:label(pc.iceConnectionState,STATES),gatherState:label(pc.iceGatheringState,STATES),connectionState:label(pc.connectionState,STATES),localSdp:summarizeSdp(pc.localDescription?.sdp),remoteSdp:summarizeSdp(pc.remoteDescription?.sdp),candidateEvents:{...candidates},configuredServers,stunErrors:errors.map(x=>({...x})),timeline:timeline.map(x=>({...x})),rtc}}};
+ async function sample(){let rtc;try{rtc=summarizeRtcStats(await pc.getStats())}catch{rtc={available:false}}
+  if(rtc.available){peak.samples++;for(const key of ["checksSent","responsesReceived","succeeded","nominated"])peak[key]=Math.max(peak[key],rtc.pairs[key]||0)}
+  return rtc;
+ }
+ return {sample,async snapshot(){const rtc=await sample();return {elapsedMs:at(),iceState:label(pc.iceConnectionState,STATES),gatherState:label(pc.iceGatheringState,STATES),connectionState:label(pc.connectionState,STATES),localSdp:summarizeSdp(pc.localDescription?.sdp),remoteSdp:summarizeSdp(pc.remoteDescription?.sdp),candidateEvents:{...candidates},configuredServers,stunErrors:errors.map(x=>({...x})),timeline:timeline.map(x=>({...x})),rtc,rtcPeak:{...peak}}}};
 }
 export function classifyIce(trace){
  if(!trace)return "NO_DIAGNOSTICS";
@@ -49,7 +53,7 @@ export function classifyIce(trace){
  const t=Object.keys(trace.localSdp||{}),r=Object.keys(trace.remoteSdp||{});
  if(!t.length||!r.length)return "NO_CANDIDATES_EXCHANGED";
  if(trace.configuredServers?.length&&trace.stunErrors?.some(e=>e.code===701)&&!t.some(k=>k.startsWith("srflx/")))return "STUN_UNREACHABLE_OR_NO_REFLEXIVE_PATH";
- if(trace.rtc?.pairs?.checksSent>0&&!trace.rtc.pairs.responsesReceived)return "CONNECTIVITY_CHECKS_NO_RESPONSE";
- if(trace.rtc?.pairs?.succeeded>0)return "ICE_CHECK_SUCCEEDED_CHANNEL_NOT_READY";
+ if((trace.rtcPeak?.checksSent||trace.rtc?.pairs?.checksSent)>0&&!(trace.rtcPeak?.responsesReceived||trace.rtc?.pairs?.responsesReceived))return "CONNECTIVITY_CHECKS_NO_RESPONSE";
+ if((trace.rtcPeak?.succeeded||trace.rtc?.pairs?.succeeded)>0)return "ICE_CHECK_SUCCEEDED_CHANNEL_NOT_READY";
  return "NO_NOMINATED_DIRECT_PAIR";
 }

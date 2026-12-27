@@ -17,6 +17,10 @@
       {
         "name": "ADAPTIVE_ROOMS",
         "class_name": "AdaptiveSignalObject"
+      },
+      {
+        "name": "PULSE_ROOMS",
+        "class_name": "PulseSignalObject"
       }
     ]
   },
@@ -31,6 +35,12 @@
       "tag": "v2",
       "new_sqlite_classes": [
         "AdaptiveSignalObject"
+      ]
+    },
+    {
+      "tag": "v3",
+      "new_sqlite_classes": [
+        "PulseSignalObject"
       ]
     }
   ],

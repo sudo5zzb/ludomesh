@@ -1,3 +1,5 @@
+import {PulseSignalObject,routePulseEdge} from "../server/pulse-edge.js";
+export {PulseSignalObject};
 import {AdaptiveSignalObject,routeAdaptiveEdge} from "../server/adaptive-edge.js";
 export {AdaptiveSignalObject};
 const ID=/^[A-Za-z0-9_-]{22}$/, TOKEN=/^[A-Za-z0-9_-]{43}$/, SEALED=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -40,8 +42,8 @@ export class RoomSignal {
  const messages=[];for(const [from,list] of Object.entries(r[stage]))for(const x of list)if(x.to===b.peerId)messages.push({from,sealed:x.sealed});messages.sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:0);return json(200,{messages});
  }catch(e){return json(e.status||500,{error:e.status?e.message:"internal signaling error"})}}
 }
-export default {async fetch(req,env){const u=new URL(req.url);const v2=routeAdaptiveEdge(req,env);if(v2)return v2;
- if(u.pathname==="/health")return json(200,{service:"ludomesh-signaling",version:"playtest-2",protocols:[1,2],gameRelay:false,capacity:16,ttlSeconds:180});
+export default {async fetch(req,env){const u=new URL(req.url);const v3=routePulseEdge(req,env);if(v3)return v3;const v2=routeAdaptiveEdge(req,env);if(v2)return v2;
+ if(u.pathname==="/health")return json(200,{service:"ludomesh-signaling",version:"playtest-3",protocols:[1,2,3],gameRelay:false,capacity:16,ttlSeconds:180});
  const m=route.exec(u.pathname);if(m){
  if(req.method!=="POST")return json(405,{error:"POST only"});
  const origin=req.headers.get("origin");if(origin&&origin!==u.origin)return json(403,{error:"origin not allowed"});

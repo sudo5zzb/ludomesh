@@ -114,3 +114,6 @@ and the [production gates](docs/RELEASE_GATES.md) for outstanding validation.
 ## Adaptive direct connectivity candidate (0.9.0-alpha.1)
 
 The opt-in ZDR2 API (`createAdaptiveInvite`, `connectAdaptiveRoom`, `probeDirectPaths`) adds candidate-only diagnostics, a bounded multi-attempt handshake and an all-peer verification barrier. ICE configuration remains explicit and TURN is rejected. The legacy ZDR1 API remains available. First-attempt success normally costs four setup requests per participant, full retry adds three more; no signaling is needed during game traffic. See [public network acceptance plan and local evidence](docs/PUBLIC-NETWORK-ACCEPTANCE.zh-CN.md). This is an alpha candidate, not certified production WAN connectivity.
+
+## Pulse v3 research candidate (not production release)
+After the consumer WAN failures, Pulse separates setup into independent pairwise encrypted mailboxes, incremental ICE and bidirectional data-channel proof. Use `createPulseInvite` / `connectPulseRoom` with a ZDR3 invitation and v3 coordinator; v1/v2 remain available. No TURN or game relay. See [design, evidence and acceptance rules](docs/PULSE-V3.zh-CN.md). The native `discoverUdpMapping` observes mappings on one UDP socket; it cannot assert universal NAT type or reachability. 

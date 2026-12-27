@@ -1,4 +1,4 @@
-import {newIceTrace,classifyIce} from "./ice-diagnostics.js";
+import {newIceTrace,classifyIce,candidateShape} from "./ice-diagnostics.js";
 import {Emitter,timeout,checkSize,code,parse,id,b64,bytes,unb64,encrypt,decrypt} from "./util.js";
 const LIMITS={reliable:16384,fast:1200,control:48000};
 const BUFFERS={reliable:262144,fast:16384,control:131072};
@@ -22,6 +22,13 @@ export class PeerLink extends Emitter{
   this.initiator=!!initiator;this.gatherTimeout=Math.max(1000,Math.min(30000,gatherTimeout));this.connectionTimeout=Math.max(1000,Math.min(60000,connectionTimeout));
   const config=rtcConfig(iceServers);this.#pc=rtcFactory?rtcFactory(config):new RTCPeerConnection(config);this.#trace=newIceTrace(this.#pc,iceServers);
   this.#pc.addEventListener("connectionstatechange",()=>this.#update());
+  // Pulse observes native candidate events before the initial SDP is ready.
+  this.#pc.addEventListener("icecandidate",e=>{const c=e?.candidate;
+   if(!c){this.emit("candidate",null);return}
+   const value={candidate:c.candidate,sdpMid:c.sdpMid??null,sdpMLineIndex:c.sdpMLineIndex??null,usernameFragment:c.usernameFragment??null};
+   if(typeof value.candidate==="string"&&value.candidate.length<=2048)this.emit("candidate",value);
+  });
+  this.#pc.addEventListener("icegatheringstatechange",()=>{if(this.#pc.iceGatheringState==="complete")this.emit("candidate",null)});
   this.#pc.addEventListener("iceconnectionstatechange",()=>this.#update());
   this.#pc.addEventListener("datachannel",e=>{if(this.initiator){e.channel.close();return;}this.#attach(e.channel);});
   if(this.initiator)for(const [name,opts] of Object.entries(OPTIONS))this.#attach(this.#pc.createDataChannel(name,opts));
@@ -43,17 +50,26 @@ export class PeerLink extends Emitter{
  get state(){return this.#state;}
  get signalingState(){return this.#pc.signalingState;}
  async #exclusive(fn){if(this.#closed||this.#busy)throw Error("link closed or negotiation in progress");this.#busy=true;try{return await fn();}finally{this.#busy=false;this.#update();}}
- async #local(type,restart=false){
+ async #local(type,restart=false,trickle=false){
   const p=this.#pc;const offer=type==="offer"?await p.createOffer({iceRestart:restart}):await p.createAnswer();
   await p.setLocalDescription(offer);
+  if(trickle)return desc(p.localDescription,type);
   try{await waitEvent(p,["icegatheringstatechange"],()=>p.iceGatheringState==="complete",this.gatherTimeout,this.#abort.signal);}
   catch(e){this.#gatherTimedOut++;if(this.#closed||!p.localDescription?.sdp?.includes("a=candidate:"))throw Error("ICE gathering timed out without a local candidate; inspect network access or try an explicit STUN server");this.emit("warning","ICE gathering deadline; proceeding with gathered candidates only");}
   return desc(p.localDescription,type);
  }
  async #remote(d,type){d=desc(d,type);const f=fp(d);if(this.#remoteFP&&this.#remoteFP!==f)throw Error("remote DTLS fingerprint changed");await this.#pc.setRemoteDescription(d);this.#remoteFP=f;}
- async offer({restart=false}={}){if(!this.initiator)throw Error("only offerer initiates negotiation");return this.#exclusive(async()=>{if(this.#pc.signalingState!=="stable")throw Error("not stable");return this.#local("offer",restart);});}
- async answer(offer){if(this.initiator)throw Error("only answerer accepts offer");return this.#exclusive(async()=>{if(this.#pc.signalingState!=="stable")throw Error("not stable");await this.#remote(offer,"offer");return this.#local("answer");});}
+ async offer({restart=false,trickle=false}={}){if(!this.initiator)throw Error("only offerer initiates negotiation");return this.#exclusive(async()=>{if(this.#pc.signalingState!=="stable")throw Error("not stable");return this.#local("offer",restart,trickle);});}
+ async answer(offer,{trickle=false}={}){if(this.initiator)throw Error("only answerer accepts offer");return this.#exclusive(async()=>{if(this.#pc.signalingState!=="stable")throw Error("not stable");await this.#remote(offer,"offer");return this.#local("answer",false,trickle);});}
  async accept(answer){if(!this.initiator)throw Error("only offerer accepts answer");return this.#exclusive(()=>this.#remote(answer,"answer"));}
+ get gatheringComplete(){return this.#pc.iceGatheringState==="complete";}
+ async addDirectCandidate(candidate){
+  if(this.#closed||!this.#remoteFP)throw Error("remote description required before candidate");
+  if(candidate===null){await this.#pc.addIceCandidate(null);return}
+  const shape=candidateShape(candidate?.candidate);
+  if(!shape||!["host","srflx","prflx"].includes(shape.type)||!["udp","tcp"].includes(shape.protocol)||candidate.candidate.length>2048||!(candidate.sdpMid===null||typeof candidate.sdpMid==="string"&&candidate.sdpMid.length<=128)||!(candidate.sdpMLineIndex===null||Number.isInteger(candidate.sdpMLineIndex)&&candidate.sdpMLineIndex>=0&&candidate.sdpMLineIndex<=32))throw Error("invalid direct candidate");
+  await this.#pc.addIceCandidate(candidate);
+ }
  async rollback(){if(this.#pc.signalingState==="have-local-offer")await this.#pc.setLocalDescription({type:"rollback"});this.#update();}
  async waitConnected(ms=this.connectionTimeout){
   if(this.connected)return;
@@ -61,6 +77,7 @@ export class PeerLink extends Emitter{
  }
  send(data,{channel="reliable"}={}){if(!Object.hasOwn(LIMITS,channel))throw Error("invalid channel");const size=checkSize(data,LIMITS[channel]);const c=this.#channels[channel];if(!this.connected||c?.readyState!=="open"||c.bufferedAmount+size>BUFFERS[channel]){this.#dropped++;return false;}
   try{c.send(data);this.#sent++;return true;}catch{this.#dropped++;return false;}}
+ async sampleIce(){await this.#trace.sample()}
  async diagnostics(){const d=await this.#trace.snapshot();return {...d,classification:this.connected?"CONNECTED":classifyIce({...d,dataChannelsReady:false}),dataChannels:Object.fromEntries(Object.entries(this.#channels).map(([name,c])=>[name,c.readyState])),gatherTimeouts:this.#gatherTimedOut};}
  async stats(){const s=await this.#pc.getStats();let selected=null;for(const r of s.values())if(r.type==="transport"&&r.selectedCandidatePairId)selected=s.get(r.selectedCandidatePairId);if(!selected)for(const r of s.values())if(r.type==="candidate-pair"&&r.state==="succeeded"&&r.nominated){selected=r;break;}
  const local=selected?s.get(selected.localCandidateId):null,remote=selected?s.get(selected.remoteCandidateId):null;
