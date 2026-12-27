@@ -1,0 +1,20 @@
+Synthetic network pair matrix, no port scans; real ZeroDuel protocol on virtual sockets.
+A mode | B mode | connected | setup simulated seconds | server requests
+EIM/EIF | EIM/EIF | True | 0.04 | 4
+EIM/EIF | EIM/APDF | True | 0.04 | 4
+EIM/EIF | APDM/EIF | True | 0.04 | 4
+EIM/EIF | APDM/APDF | True | 0.04 | 4
+EIM/APDF | EIM/EIF | True | 0.38 | 4
+EIM/APDF | EIM/APDF | True | 0.38 | 4
+EIM/APDF | APDM/EIF | False | 12.0 | 4
+EIM/APDF | APDM/APDF | False | 12.0 | 4
+APDM/EIF | EIM/EIF | True | 0.04 | 4
+APDM/EIF | EIM/APDF | False | 12.0 | 4
+APDM/EIF | APDM/EIF | False | 12.0 | 4
+APDM/EIF | APDM/APDF | False | 12.0 | 4
+APDM/APDF | EIM/EIF | True | 0.38 | 4
+APDM/APDF | EIM/APDF | False | 12.0 | 4
+APDM/APDF | APDM/EIF | False | 12.0 | 4
+APDM/APDF | APDM/APDF | False | 12.0 | 4
+Pairing-only in-process benchmark: 10000 matched rooms, {'received': 40000, 'challenges': 20000, 'registrations': 20000, 'matches_sent': 20000, 'ignored': 0}, 2.288 s with tracemalloc; retained traced 8.02 MiB, peak 8.02 MiB. Not RSS, not real network or VPS throughput.
+Payload size 89 bytes; nominal per match 4 requests + 4 replies: 712 bytes, IPv4 UDP/IP header estimate 936 bytes excl link headers.

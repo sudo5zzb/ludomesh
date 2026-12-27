@@ -1,0 +1,8 @@
+This isolated Linux runtime has only a loopback interface. socket.if_nameindex():
+[Errno 1] Operation not permitted; Node os.networkInterfaces(): uv_interface_addresses
+returned Unknown system error 1. Headless Chromium 158 ICE with test-only loopback
+flag reported gathering complete but zero a=candidate lines. The actual two-browser
+connection timed out; see BROWSER_E2E_RESULTS.txt. This is a blocking external
+validation issue, not a test pass or proof of a product regression on normal networks.
+Native WebRTC optional Werift adapter used an explicitly provided loopback interface
+and successfully established actual UDP/DTLS/SCTP sessions in the same environment.

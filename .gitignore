@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.local
+*.local.json
+*.zip
+*.tgz
+.env
+*.pem
+*.key
+__pycache__/

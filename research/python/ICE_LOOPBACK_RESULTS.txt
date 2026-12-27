@@ -1,0 +1,3 @@
+libnice-direct-ICE success 20 /20 P50-ms 22.3 P95-ms 22.7 mean-SDP-or-card-bytes 306
+ZeroDuel-v0.3 success 20 /20 P50-ms 5.4 P95-ms 5.6 mean-SDP-or-card-bytes 383
+Loopback only; timing starts at remote candidate exchange (local discovery excluded). No ICE TURN or server; HMAC app message in both, ZeroDuel also encrypts and performs X25519.

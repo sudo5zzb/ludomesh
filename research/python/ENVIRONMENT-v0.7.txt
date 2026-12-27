@@ -1,0 +1,7 @@
+Python 3.12.16
+Linux 6.18.64 x86_64
+cryptography==50.0.0
+psutil==7.2.2
+cffi==2.1.1
+pycparser==3.0
+Cloud Linux. Local loopback and deterministic network simulator. No independent WAN devices.

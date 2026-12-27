@@ -1,0 +1,21 @@
+test_two_process_duel (test_cli.TestCLI.test_two_process_duel) ... TWO-PROCESS DUEL real IPv4 UDP, both independently matched deterministic state hash
+ok
+test_dual_path_failover (test_transport.TestDirect.test_dual_path_failover) ... DUALPATH v6->v4 queued delivery after 2.135s; no intermediary
+ok
+test_gateway_codec (test_transport.TestDirect.test_gateway_codec) ... ok
+test_invite (test_transport.TestDirect.test_invite) ... ok
+test_lockstep_under_loss (test_transport.TestDirect.test_lockstep_under_loss) ... LOCKSTEP seed=27 simulated-loss=25.1% frames=300 identical=84c2e0484adb15b9 fast-input=300/300 p95-first-arrival=90ms, elapsed=10.495s
+ok
+test_real_ipv4 (test_transport.TestDirect.test_real_ipv4) ... ok
+test_real_ipv6 (test_transport.TestDirect.test_real_ipv6) ... ok
+test_replay_window (test_transport.TestDirect.test_replay_window) ... ok
+test_weak_network_and_migration (test_transport.TestDirect.test_weak_network_and_migration) ... WEAKNET seed=19 simulated-loss=25.9% sent=646 duplicated=37 elapsed=10.060s handshake=0.495s reliable=100/100 p95=1390ms snapshots=156 retransmits=94 migration=OK
+ok
+test_wrong_key (test_transport.TestDirect.test_wrong_key) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 2.821s
+
+OK
+history=1 delivered=2223/3000 (74.10%) mean-seed-p95=85.0ms min-delivered=213/300
+history=8 delivered=3000/3000 (100.00%) mean-seed-p95=89.0ms min-delivered=300/300

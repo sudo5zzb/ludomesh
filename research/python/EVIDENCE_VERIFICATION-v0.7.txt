@@ -1,0 +1,1 @@
+{"field_sim_cases": 15, "physical_process_cases": [128, 256], "manual_room_cases": 2, "regional_nodes": 4096, "evidence_checks": "passed"}

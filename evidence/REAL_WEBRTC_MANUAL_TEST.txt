@@ -1,0 +1,28 @@
+connected {
+  connected: true,
+  state: 'connected',
+  sent: 0,
+  received: 0,
+  dropped: 0,
+  gatherTimeouts: 0,
+  rttMs: 3.9523599999999983,
+  bytesSent: 1371,
+  bytesReceived: 1411,
+  localCandidateType: 'host',
+  remoteCandidateType: 'host',
+  relayed: false
+} {
+  connected: true,
+  state: 'connected',
+  sent: 0,
+  received: 0,
+  dropped: 0,
+  gatherTimeouts: 0,
+  rttMs: 9.885966999999994,
+  bytesSent: 1476,
+  bytesReceived: 1241,
+  localCandidateType: 'host',
+  remoteCandidateType: 'host',
+  relayed: false
+}
+received { d: 'hello', ch: 'reliable' }

@@ -1,0 +1,6 @@
+Linux cloud execution environment, loopback-only for game transport.
+Node v24.24.0; npm 11.21.3; TypeScript 5.9.3; optional Werift 0.29.4.
+Chromium 158.0.8127.0 via a temporary test browser; no browser binary in this package.
+Network data: actual local UDP Node peer processes, application-level fast-channel
+drop injection and explicit participant renegotiation. No independent public WAN,
+physical mobile device, or commercial-grade security audit completed.

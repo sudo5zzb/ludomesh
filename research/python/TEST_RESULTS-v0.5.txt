@@ -1,0 +1,67 @@
+test_fallback_rendezvous_duel (test_cli.TestCLI.test_fallback_rendezvous_duel) ... RENDEZVOUS DUEL: service stopped; state hash matches; requests/client [4, 5]
+ok
+test_rendezvous_shut_down_duel (test_cli.TestCLI.test_rendezvous_shut_down_duel) ... RENDEZVOUS DUEL: service stopped; state hash matches; requests/client [2, 2]
+ok
+test_stun_only_duel (test_cli.TestCLI.test_stun_only_duel) ... STUN-ONLY CLI DUEL: reflector stopped; 1 request/client, state hash matches
+ok
+test_two_process_duel (test_cli.TestCLI.test_two_process_duel) ... TWO-PROCESS DUEL real IPv4 UDP, both independently matched deterministic state hash
+ok
+test_actual_world_same_as_reference_under_loss (test_constellation.RegionalTests.test_actual_world_same_as_reference_under_loss) ... ok
+test_certificate_threshold_tampering_and_replay_domain (test_constellation.RegionalTests.test_certificate_threshold_tampering_and_replay_domain) ... ok
+test_handoff_no_double_active_and_replay (test_constellation.RegionalTests.test_handoff_no_double_active_and_replay) ... ok
+test_locality_planner_hotspot_limit (test_constellation.RegionalTests.test_locality_planner_hotspot_limit) ... ok
+test_real_udp_aead_distinct_directions (test_constellation.RegionalTests.test_real_udp_aead_distinct_directions) ... ok
+test_reference_conservation (test_constellation.RegionalTests.test_reference_conservation) ... ok
+test_directional_lease_rotation_without_server (test_lanes.TestLanes.test_directional_lease_rotation_without_server) ... DIRECTIONAL EXPIRING NAT {'connected': True, 'frames': 1200, 'target': 1200, 'hash_equal': True, 'ledger_equal': True, 'rotations': (39, 39), 'service': 4, 'game_service': 0, 'elapsed': 119.96, 'loss': 0, 'seed': 1, 'actual_direct_loss': 0.0, 'jitter': False, 'burst': False, 'stun': False}
+ok
+test_directional_moderate_loss (test_lanes.TestLanes.test_directional_moderate_loss) ... ok
+test_no_developer_node_even_before_handshake (test_lanes.TestLanes.test_no_developer_node_even_before_handshake) ... ok
+test_without_rotation_expires (test_lanes.TestLanes.test_without_rotation_expires) ... DIRECTIONAL WITHOUT ROTATION {'connected': True, 'frames': 65, 'target': 300, 'hash_equal': True, 'ledger_equal': True, 'rotations': (0, 0), 'service': 4, 'game_service': 0, 'elapsed': 27.11, 'loss': 0, 'seed': 1, 'actual_direct_loss': 0.0, 'jitter': False, 'burst': False, 'stun': False}
+ok
+test_actual_udp_then_server_offline (test_rendezvous.RendezvousTests.test_actual_udp_then_server_offline) ... ok
+test_asymmetric_mapping_permissive_peer (test_rendezvous.RendezvousTests.test_asymmetric_mapping_permissive_peer) ... ok
+test_cookies_source_bound_and_bounded (test_rendezvous.RendezvousTests.test_cookies_source_bound_and_bounded) ... ok
+test_dropped_match_retries_before_connect (test_rendezvous.RendezvousTests.test_dropped_match_retries_before_connect) ... ok
+test_dual_dependent_mapping_fails (test_rendezvous.RendezvousTests.test_dual_dependent_mapping_fails) ... ok
+test_eim_strict_filter_both_sides (test_rendezvous.RendezvousTests.test_eim_strict_filter_both_sides) ... ok
+test_invite_roundtrip (test_rendezvous.RendezvousTests.test_invite_roundtrip) ... ok
+test_bilateral_receipt (test_resilience.ResilienceTests.test_bilateral_receipt) ... ok
+test_delayed_join_no_node_failure (test_resilience.ResilienceTests.test_delayed_join_no_node_failure) ... ok
+test_double_strict_remains_impossible (test_resilience.ResilienceTests.test_double_strict_remains_impossible) ... ok
+test_first_node_disappears_before_join (test_resilience.ResilienceTests.test_first_node_disappears_before_join) ... ok
+test_lost_request_and_host_switch (test_resilience.ResilienceTests.test_lost_request_and_host_switch) ... ok
+test_manual_stun_cards_two_strict_filter_nats (test_resilience.ResilienceTests.test_manual_stun_cards_two_strict_filter_nats) ... ok
+test_nat64_direct_packet_model_no_service (test_resilience.ResilienceTests.test_nat64_direct_packet_model_no_service) ... ok
+test_nat64_rfc6052_table (test_resilience.ResilienceTests.test_nat64_rfc6052_table) ... ok
+test_real_kernel_stun_same_socket_and_offline_game (test_resilience.ResilienceTests.test_real_kernel_stun_same_socket_and_offline_game) ... ok
+test_sealed_mailbox_replica_survives_loss (test_resilience.ResilienceTests.test_sealed_mailbox_replica_survives_loss) ... ok
+test_stun_rfc_vectors_transaction_malformed (test_resilience.ResilienceTests.test_stun_rfc_vectors_transaction_malformed) ... ok
+test_bounded_rollback (test_swarm.SwarmTests.test_bounded_rollback) ... ok
+test_certified_bot_replacement_no_central_authority (test_swarm.SwarmTests.test_certified_bot_replacement_no_central_authority) ... DROP CERTIFICATE: 7 of 10 signatures, 9 surviving clients confirmed 60 frames, removed slot neutral
+ok
+test_explicit_packet_budget (test_swarm.SwarmTests.test_explicit_packet_budget) ... ok
+test_graph_reachability_and_balanced_edges (test_swarm.SwarmTests.test_graph_reachability_and_balanced_edges) ... ok
+test_partial_network_mesh_fails_overlay_recovers (test_swarm.SwarmTests.test_partial_network_mesh_fails_overlay_recovers) ... ok
+test_permanent_edge_failure_participant_detour (test_swarm.SwarmTests.test_permanent_edge_failure_participant_detour) ... ok
+test_quorum_cert_and_forgery (test_swarm.SwarmTests.test_quorum_cert_and_forgery) ... ok
+test_signatures_forgery_equivocation_and_replay (test_swarm.SwarmTests.test_signatures_forgery_equivocation_and_replay) ... ok
+test_signed_roster_and_distinct_pair_keys (test_swarm.SwarmTests.test_signed_roster_and_distinct_pair_keys) ... ok
+test_socket_mux_routes_actual_udp (test_swarm.SwarmTests.test_socket_mux_routes_actual_udp) ... ok
+test_weak_network_and_transient_isolation (test_swarm.SwarmTests.test_weak_network_and_transient_isolation) ... ok
+test_dual_path_failover (test_transport.TestDirect.test_dual_path_failover) ... DUALPATH v6->v4 queued delivery after 2.135s; no intermediary
+ok
+test_gateway_codec (test_transport.TestDirect.test_gateway_codec) ... ok
+test_invite (test_transport.TestDirect.test_invite) ... ok
+test_lockstep_under_loss (test_transport.TestDirect.test_lockstep_under_loss) ... LOCKSTEP seed=27 simulated-loss=25.1% frames=300 identical=84c2e0484adb15b9 fast-input=300/300 p95-first-arrival=90ms, elapsed=10.495s
+ok
+test_real_ipv4 (test_transport.TestDirect.test_real_ipv4) ... ok
+test_real_ipv6 (test_transport.TestDirect.test_real_ipv6) ... ok
+test_replay_window (test_transport.TestDirect.test_replay_window) ... ok
+test_weak_network_and_migration (test_transport.TestDirect.test_weak_network_and_migration) ... WEAKNET seed=19 simulated-loss=25.9% sent=646 duplicated=37 elapsed=10.060s handshake=0.495s reliable=100/100 p95=1390ms snapshots=156 retransmits=94 migration=OK
+ok
+test_wrong_key (test_transport.TestDirect.test_wrong_key) ... ok
+
+----------------------------------------------------------------------
+Ran 52 tests in 29.208s
+
+OK

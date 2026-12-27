@@ -1,0 +1,17 @@
+✔ encrypted signaling binds direction, room and stage (13.178373ms)
+✔ lockstep same result with loss, duplicates, reorder and rollback (16.255057ms)
+✔ prediction horizon stalls instead of unbounded state (0.479719ms)
+✔ conflicting remote inputs stop commit (0.389245ms)
+✔ different deterministic states detected by hashes (0.349256ms)
+✔ room invite capacity, unsafe URLs (0.973769ms)
+✔ setup stage roster, exact recipients, retries immutable, no gameplay endpoint (54.975834ms)
+✔ pending room TTL, cancellation, memory and origin limits (251.204619ms)
+✔ ready barrier survives late-installed game listener (0.879039ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 447.342804

@@ -1,0 +1,28 @@
+test_rendezvous_shut_down_duel (test_cli.TestCLI.test_rendezvous_shut_down_duel) ... THREE-PROCESS DUEL: rendezvous stopped; both clients verified game state hash; 2 requests/client
+ok
+test_two_process_duel (test_cli.TestCLI.test_two_process_duel) ... TWO-PROCESS DUEL real IPv4 UDP, both independently matched deterministic state hash
+ok
+test_actual_udp_then_server_offline (test_rendezvous.RendezvousTests.test_actual_udp_then_server_offline) ... ok
+test_asymmetric_mapping_permissive_peer (test_rendezvous.RendezvousTests.test_asymmetric_mapping_permissive_peer) ... ok
+test_cookies_source_bound_and_bounded (test_rendezvous.RendezvousTests.test_cookies_source_bound_and_bounded) ... ok
+test_dropped_match_retries_before_connect (test_rendezvous.RendezvousTests.test_dropped_match_retries_before_connect) ... ok
+test_dual_dependent_mapping_fails (test_rendezvous.RendezvousTests.test_dual_dependent_mapping_fails) ... ok
+test_eim_strict_filter_both_sides (test_rendezvous.RendezvousTests.test_eim_strict_filter_both_sides) ... ok
+test_invite_roundtrip (test_rendezvous.RendezvousTests.test_invite_roundtrip) ... ok
+test_dual_path_failover (test_transport.TestDirect.test_dual_path_failover) ... DUALPATH v6->v4 queued delivery after 2.135s; no intermediary
+ok
+test_gateway_codec (test_transport.TestDirect.test_gateway_codec) ... ok
+test_invite (test_transport.TestDirect.test_invite) ... ok
+test_lockstep_under_loss (test_transport.TestDirect.test_lockstep_under_loss) ... LOCKSTEP seed=27 simulated-loss=25.1% frames=300 identical=84c2e0484adb15b9 fast-input=300/300 p95-first-arrival=90ms, elapsed=10.495s
+ok
+test_real_ipv4 (test_transport.TestDirect.test_real_ipv4) ... ok
+test_real_ipv6 (test_transport.TestDirect.test_real_ipv6) ... ok
+test_replay_window (test_transport.TestDirect.test_replay_window) ... ok
+test_weak_network_and_migration (test_transport.TestDirect.test_weak_network_and_migration) ... WEAKNET seed=19 simulated-loss=25.9% sent=646 duplicated=37 elapsed=10.060s handshake=0.495s reliable=100/100 p95=1390ms snapshots=156 retransmits=94 migration=OK
+ok
+test_wrong_key (test_transport.TestDirect.test_wrong_key) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 5.468s
+
+OK

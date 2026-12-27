@@ -1,0 +1,5 @@
+Python 3.12.16. Cloud environment only; no independent household or mobile devices.
+Linux libnice runtime /usr/lib/x86_64-linux-gnu/libnice.so.10.14.0, SHA256 2890b06a77f3607088c0a13e256dfc826b234ae19f27906afb9c066d0bd0fb0f.
+Public Cloudflare STUN optional one-shot test: sent 0, received 0, no candidate (DNS/network unavailable in sandbox); no external packets were observed by client.
+Attempt to create network namespace virtual interfaces failed: netlink Operation not permitted. No host networking/firewall changed. Stateful NAT experiments are virtual Python socket models, not Linux kernel NAT.
+Pinned v0.2 zip SHA256 13e6b42bb1b2d5580988a05064a8688db134efc35b53d51d3c3f61d2b574962c.

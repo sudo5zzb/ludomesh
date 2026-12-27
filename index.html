@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LudoMesh · 星群竞技场</title><link rel="stylesheet" href="./examples/arena/style.css"></head><body>
+<main><header><p class="eyebrow">LUDOMESH / CONSTELLATION</p><h1>星群竞技场</h1><p>客户端直连的多人对战示例。房间交换完成后，游戏数据不经过开发者服务器。</p></header>
+<section class="setup">
+<label>玩家数 <input id="capacity" type="number" min="2" max="16" value="2"></label>
+<label>信令 URL <input id="signal" type="url" placeholder="默认本站（仅组房）"></label>
+<label><input id="stun" type="checkbox"> 可选公共 STUN 地址发现（Cloudflare）</label>
+<label>房间邀请码 <textarea id="invite" rows="3" placeholder="创建房间后复制给伙伴，或粘贴伙伴的邀请码"></textarea></label>
+<div class="buttons"><button id="create">生成房间邀请</button><button id="join">加入并等待所有玩家</button><button id="copy">复制邀请</button><button id="stop">离开 / 取消</button></div>
+<details><summary>不使用任何信令服务：两端手动交换</summary><p>一端生成 offer，另一端粘贴 offer 生成 answer。第一端再粘贴 answer。</p><textarea id="manual" rows="4" placeholder="私密 Offer / Answer 代码"></textarea><div class="buttons"><button id="offer">生成 Offer</button><button id="answer">生成 Answer</button><button id="accept">接受 Answer</button></div></details>
+<p id="status" role="status">准备就绪</p>
+</section>
+<section class="arena"><canvas id="game" width="768" height="480" aria-label="游戏竞技场"></canvas><div class="hud"><span id="local">等待房间</span><span id="metrics">0 帧</span><button id="repair">测试 ICE 重协商</button></div><div class="buttons touch"><button data-key="1">↑</button><button data-key="2">↓</button><button data-key="3">←</button><button data-key="4">→</button><button data-key="5">攻击</button></div><p>键盘 WASD / 方向键移动，空格攻击，触屏可用下方按钮。预测位置与已确认帧分开。</p></section>
+<footer>实验性 SDK · 亲友房优先 · 不用于付费/排位和资产交易。真实公网仍受可达路径限制。</footer></main>
+<script type="module" src="./examples/arena/game.js"></script></body></html>

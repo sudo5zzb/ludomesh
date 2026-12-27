@@ -1,0 +1,4 @@
+{"actors": 128, "cell_partitions": 16, "exact_equal": true, "field_wall_ms": 1.376, "grid_side": 32, "local_delta_entries": 511, "merged_nonzero_entries": 468, "naive_wall_ms": 1.894, "raw_pair_checks": 16384, "speed_ratio": 1.4}
+{"actors": 512, "cell_partitions": 64, "exact_equal": true, "field_wall_ms": 3.172, "grid_side": 32, "local_delta_entries": 2042, "merged_nonzero_entries": 1244, "naive_wall_ms": 34.466, "raw_pair_checks": 262144, "speed_ratio": 10.9}
+{"actors": 2048, "cell_partitions": 256, "exact_equal": true, "field_wall_ms": 11.423, "grid_side": 32, "local_delta_entries": 8147, "merged_nonzero_entries": 2081, "naive_wall_ms": 516.872, "raw_pair_checks": 4194304, "speed_ratio": 45.2}
+{"actors": 4096, "cell_partitions": 512, "exact_equal": true, "field_wall_ms": 29.706, "grid_side": 32, "local_delta_entries": 16282, "merged_nonzero_entries": 2272, "naive_wall_ms": 2369.227, "raw_pair_checks": 16777216, "speed_ratio": 79.8}

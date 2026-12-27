@@ -1,0 +1,2 @@
+ZeroDuel local dev server { address: '127.0.0.1', family: 'IPv4', port: 18787 }
+{"browser": "158.0.8127.0", "ui": "passed", "invite_generation": true, "invalid_invite_error": true, "stun_default_off": true, "console_errors": []}

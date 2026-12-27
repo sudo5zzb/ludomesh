@@ -1,0 +1,1 @@
+{"rooms":64,"members":256,"httpRequests":768,"wallMs":647.738338,"opaqueSignalBytesEach":2748,"stats":{"rooms":64,"pending":0,"requests":768,"expired":0,"storedBytes":2144896},"memory":{"rss":71913472,"heapTotal":31256576,"heapUsed":18458504,"external":5695876,"arrayBuffers":1703451},"cpu":{"user":308076,"system":118497},"initialRss":39919616,"syntheticSetupOnly":true}

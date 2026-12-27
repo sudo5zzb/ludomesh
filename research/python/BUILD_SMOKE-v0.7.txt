@@ -1,0 +1,23 @@
+WARNING: The directory '/home/agent/.cache/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+Processing ./.
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: zero-duel
+  Building wheel for zero-duel (pyproject.toml): started
+  Building wheel for zero-duel (pyproject.toml): finished with status 'done'
+  Created wheel for zero-duel: filename=zero_duel-0.7.0rc1-py3-none-any.whl size=93871 sha256=5f51aab2751e334306eb9fd804484defc0a280fb06076a2a20a316f2b2167623
+  Stored in directory: /tmp/pip-ephem-wheel-cache-lahiuj8j/wheels/a6/83/37/a4947aaaafb6f26d34abf5354843176d92a5a9ab54846dd2df
+Successfully built zero-duel
+
+[notice] A new release of pip is available: 26.3 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+WARNING: The directory '/home/agent/.cache/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+Processing /tmp/zeroduel-wheel-final/zero_duel-0.7.0rc1-py3-none-any.whl
+Installing collected packages: zero-duel
+Successfully installed zero-duel-0.7.0rc1
+
+[notice] A new release of pip is available: 26.3 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+
+Installed outside source checkout: field_room --help and field_net 16 adaptive (48/48 confirmed, 0 wrong).
+{"blocked": 0, "bytes": 156288, "cap": 128, "committed": 48, "complete": true, "conflicts": 0, "correction_max": 14, "correlated": false, "deadline100": 0.3125, "deadline250": 0.8541666666666666, "deadline500": 1.0, "expected": 48, "external_resources": 0, "hot_deadline500": 1.0, "hot_p95_ms": 350.0, "local_prediction_p95_ms": 0.0, "loss": 0.1, "max_pending_ticks": 3, "missing": 0, "mode": "adaptive", "n": 16, "p95_ms": 375.0, "packets": 1194, "peak_seat_bytes": 10788, "period": 0.2, "prediction_changed": 17, "seed": 1, "split": false, "trace": [8, 16, 8], "view_final_errors": 0, "view_replays": 560, "view_stall_events": 0, "virtual_s": 0.775, "wall_s": 0.161, "worst_hot_seat500": 1.0, "wrong": 0}

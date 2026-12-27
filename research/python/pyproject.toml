@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "zero-duel"
+version = "0.7.0rc1"
+description = "Constellation peer-to-peer game networking research candidate"
+requires-python = ">=3.10"
+dependencies = ["cryptography>=42", "psutil>=5.9"]
+[project.scripts]
+zeroduel = "zeroduel.cli:main"
+zeroduel-rendezvous = "zeroduel.rendezvous:main"
+zeroduel-swarm = "zeroduel.swarm_room:main"
+zeroduel-field = "zeroduel.field_room:main"
+[tool.setuptools.packages.find]
+include = ["zeroduel*"]
