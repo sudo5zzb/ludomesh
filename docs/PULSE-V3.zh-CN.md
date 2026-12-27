@@ -1,5 +1,5 @@
 # LudoMesh Pulse v3：先证明路径，再开始游戏
-状态：0.10.0-alpha.1，独立研发候选。尚未通过消费网络验收，不是生产版。
+状态：0.10.0-alpha.2，独立研发候选。尚未通过消费网络验收，不是生产版。
 
 ## 真实失败证据（2026-12-27）
 两次手机/PC 建连均完成加密信令，但 ICE 未成功。手机随后与独立 Linux 云机器实测：云侧两轮均有 1 个 host/UDP/IPv4、2 个 srflx/UDP/IPv4；手机有 1 个 host/UDP/IPv4 和 1 个 srflx/UDP/IPv4；云侧每轮统计 2 次连通性检查、0 次响应。手机 STUN 701 与收集超时同时出现，所以不能推断全部 STUN 完全不通，亦不能单凭该数据认定运营商采用指定 NAT 类型。
@@ -10,7 +10,7 @@ v3 不是调长超时，而是改变时序与成功定义。
 1. 邀请使用 ZDR3，v1/v2 保留。一次有界 roster rendezvous。之后每端 push / pull 两条独立信令流。每对连接有序的 AES-GCM 密文 envelope，AAD 绑定 room、round、sender、recipient、sequence。独立边不等待其他边生成 offer。
 2. SDP 初始描述尽早提交；真实 ICE 事件按批次交换增量候选，包括 late candidate 和 end-of-candidates。SDP 内已公布候选去重。Browser 原生栈负责 ICE 检查、候选优先级、DTLS/SCTP；Native Werift 可能在 setLocalDescription 内进行自己的收集，故其早期行为必须实测。
 3. 不主动丢弃 IPv6 或公网 candidate；不强制暴露浏览器隐藏的地址，不凭“本机有 IPv6”认定公网上可用。优先级交由 ICE 栈；当前没有独立 IPv6 栈或替代 UDP 实现。地址类型、实际候选统计、历史检查峰值分别记录（不保存原始地址）。
-4. 连接成功必须满足全部预期的实际 DataChannel 开启，双方互相完成随机挑战和应答，再完成房间投票。失败触发统一终止/下一代 fresh sockets 与角色翻转。投票后无持久信令；游戏包从不经信令服务。
+4. 连接成功必须满足全部预期的实际 DataChannel 开启，双方互相完成随机挑战和应答，再完成房间投票。失败触发逐边投票：只有双方都实测证明通过的连接才保留，下一代仅重建失败边（角色翻转），其它边用新的随机挑战再验证。整个房间仍须全部边就绪才开始游戏。投票后无持久信令；游戏包从不经信令服务。
 5. 信箱有严格的端点/批次/序号/请求/内存/时间上限，重试重复包幂等，远端重复或乱序报错，候选类型 relay 明确拒绝。候选和私网地址只存在加密握手材料中，诊断导出只有类型与计数。公有信令服务仍需要实际部署级速率限制与独立安全复审。
 
 ## 原生 NAT 行为测量
@@ -19,7 +19,7 @@ v3 不是调长超时，而是改变时序与成功定义。
 ## 测试与可证伪模型
 - `npm test`：保留 v1/v2 回归，并检验 v3 独立边、消息顺序、批次幂等、安全界限、过期、DO 恢复、同一真实 UDP socket NAT 证据。
 - `npm run test:pulse`：实际 Node/UDP/DTLS/SCTP，多端故障注入和延迟候选；测试特意将真实候选对 SDK 的可见时间延迟 2.2s，旧 v2 1s 收集时限失败，v3 增量获得候选后直连。此为受控 SDK 时序回归，不替代真实运营商场景。
-- `npm run test:pulse:scale`：16 个独立 PeerConnection 端点，120 条连接，首轮故障注入，成功后关闭信令服务再做 100 帧锁步校验和参与端辅助重协商。
+- `npm run test:pulse:scale`：16 个实际 WebRTC 端点（每对独立 PeerConnection），120 条边，仅故意破坏一条边；保留 119 条已双向验证的边，第二轮只重建 1 条。成功后关闭信令服务再做 100 帧锁步校验和参与端辅助重协商。
 - `npm run test:browser:pulse`：两独立 Chromium 实例，延迟 ICE 与正常 ICE 的 A/B 回归。Cloud runner 或本机浏览器不是国内消费网络证据。
 - 实验台 `/pulse/`、开发环境 `/examples/pulse/index.html`。公共 STUN 仅由明确勾选启用。真实手机流量、家庭 Wi-Fi、IPv6-only/dual stack、多运营商、重复稳态长测仍是硬性验收。
 
@@ -34,3 +34,6 @@ v3 不是调长超时，而是改变时序与成功定义。
 - [RFC 8445](https://www.rfc-editor.org/rfc/rfc8445.html)（ICE）
 - [RFC 5780](https://www.rfc-editor.org/rfc/rfc5780.html)（实验性的 NAT 行为发现，本文仅实现映射证据子集）
 - [RFC 8656](https://www.rfc-editor.org/rfc/rfc8656.html)（TURN；LudoMesh 直连模式明确不使用）
+
+## 尚未达到的上限
+保留边算法减少失败重建，不等于突破了逐对直连或 NAT 不可达边界；若已有保留边在提交期间断开，当前实现失败关闭而非错误宣布成功。大型稀疏图路由仍是下一阶段。

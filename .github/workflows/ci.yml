@@ -38,3 +38,4 @@ jobs:
       - run: npm run test:pulse
       - run: npm run test:pulse:scale
       - run: npm run test:browser:pulse
+      - run: python tests/pulse-hybrid-browser.py

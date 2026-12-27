@@ -5,7 +5,7 @@ import {PulseSignalObject,routePulseEdge} from "../server/pulse-edge.js";
 const A="A".repeat(22),B="B".repeat(22),C="C".repeat(22),auth="D".repeat(43),token=k=>k[0].repeat(43),at=100;
 const member=peerId=>({peerId,memberToken:token(peerId)});
 const join=(core,k,n=3)=>core.apply("join",auth,{...member(k),capacity:n,attempts:2},at);
-const push=(core,k,batch,messages=[],vote=null,attempt=0)=>core.apply("push",auth,{...member(k),attempt,batch,messages,vote},at);
+const push=(core,k,batch,messages=[],vote=null,attempt=0,proved)=>core.apply("push",auth,{...member(k),attempt,batch,messages,vote,proved},at);
 const pull=(core,k,cursor=0,waitOutcome=false,attempt=0)=>core.apply("pull",auth,{...member(k),attempt,cursor,waitOutcome},at);
 const msg=(to,seq,sealed="abc.def")=>({to,seq,sealed});
 test("one pair exchanges descriptors before other pair publishes; exact replay not duplicated",()=>{
@@ -26,13 +26,13 @@ test("bounded candidate mailbox rejects foreign recipients, wrong auth, excessiv
  assert.throws(()=>push(c,A,1,[msg(B,1,"a".repeat(1200)+".z")]),/budget/);
  push(c,A,1,[msg(B,1),msg(B,2)]);assert.throws(()=>push(c,A,2,[msg(B,3)]),/mailbox limit/);assert.equal(pull(c,B).messages.length,2);
 });
-test("failure aborts next-pair waits; all votes complete generation; stale round replay safe",()=>{
+test("partial failure preserves independent mailboxes; votes finish generation and stale replay safe",()=>{
  const c=new PulseCoordinator();join(c,A,2);join(c,B,2);
- push(c,A,1,[],false);assert.equal(pull(c,B).aborted,true);assert.equal(pull(c,A,0,true),null);
- push(c,B,1,[],false);assert.deepEqual(pull(c,A,0,true).outcome,{allReady:false,retry:true,attempt:0});
+ push(c,A,1,[],false);assert.equal(pull(c,B),null);assert.equal(pull(c,A,0,true),null);
+ push(c,B,1,[],false);assert.deepEqual(pull(c,A,0,true).outcome,{allReady:false,retry:true,attempt:0,keep:[]});
  assert.deepEqual(push(c,B,1,[],false),{ack:1});
  push(c,A,1,[],true,1);push(c,B,1,[],true,1);
- assert.deepEqual(pull(c,B,0,true,1).outcome,{allReady:true,retry:false,attempt:1});assert(c.state.completed);
+ assert.deepEqual(pull(c,B,0,true,1).outcome,{allReady:true,retry:false,attempt:1,keep:[A]});assert(c.state.completed);
  assert.throws(()=>push(c,A,2,[],false,1),/finished/);
 });
 test("bounded request budget and TTL",()=>{
@@ -48,4 +48,17 @@ test("edge mailboxes survive re-instantiation and isolate per-recipient messages
  o=await setup();assert.deepEqual((await (await o.fetch(req("pull",{...member(B),attempt:0,cursor:0,waitOutcome:false}))).json()).messages,[{from:A,seq:1,sealed:"abc.def"}]);await o.alarm();assert.equal(store.size,0);
  let allocated=0;const env={PULSE_ROOMS:{idFromName(){allocated++}}};
  const wrong=new Request(req("join",{}).url,{method:"POST",headers:{Origin:"https://other.test",Authorization:"Bearer "+auth},body:"{}"});assert.equal(routePulseEdge(wrong,env).status,403);assert.equal(allocated,0)
+});
+
+test("only mutually proved edges survive retry; asymmetric claims cannot retain a path",()=>{const c=new PulseCoordinator();join(c,A);join(c,B);join(c,C);push(c,A,1,[],true,0,[B,C]);push(c,B,1,[],false,0,[A]);push(c,C,1,[],false,0,[]);assert.deepEqual(pull(c,A,0,true).outcome.keep,[B]);assert.deepEqual(pull(c,B,0,true).outcome.keep,[A]);assert.deepEqual(pull(c,C,0,true).outcome.keep,[]);});
+
+test("SDP candidate reconciliation captures candidate after event coalescing without raw diagnostic disclosure",async()=>{
+ const {PeerLink}=await import("../src/peer.js");
+ class Fake extends EventTarget{
+  constructor(){super();this.connectionState="new";this.iceConnectionState="new";this.iceGatheringState="complete";this.signalingState="stable";this.localDescription={sdp:"v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\na=mid:data\r\na=candidate:1 1 udp 1 192.0.2.1 9000 typ host\r\na=end-of-candidates\r\n"}}
+  async getStats(){return new Map()}close(){}
+ }
+ const link=new PeerLink({rtcFactory:()=>new Fake()});
+ const c=link.localCandidateSnapshot();assert.equal(c.length,1);assert.equal(c[0].sdpMid,"data");assert.equal(c[0].sdpMLineIndex,0);
+ const diag=await link.diagnostics();assert(!JSON.stringify(diag).includes("192.0.2.1"));link.close();
 });

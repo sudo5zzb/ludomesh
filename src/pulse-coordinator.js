@@ -35,7 +35,11 @@ export class PulseCoordinator{
   if(stage!=="push")fail(404,"invalid stage");
   if(!Number.isInteger(b.batch)||b.batch<1||b.batch>512||!Array.isArray(b.messages)||b.messages.length>128||![null,true,false].includes(b.vote))fail(400,"invalid batch");
   const items=b.messages.map(m=>{if(!m||!s.roster.includes(m.to)||m.to===b.peerId||!Number.isInteger(m.seq)||m.seq<1||m.seq>128||typeof m.sealed!=="string"||m.sealed.length>48000||!SEALED.test(m.sealed))fail(400,"invalid encrypted message");return {to:m.to,seq:m.seq,sealed:m.sealed}});
-  const wire=JSON.stringify([items,b.vote]);
+  // A vote carries only locally proven peer IDs, never addresses. Earlier
+  // v3 test clients can omit the list; a positive vote means every peer.
+  const proved=b.vote===null?[]:b.proved??(b.vote?s.roster.filter(id=>id!==b.peerId):[]);
+  if(!Array.isArray(proved)||proved.length>s.capacity-1||new Set(proved).size!==proved.length||proved.some(id=>id===b.peerId||!s.roster.includes(id))||b.vote!==null&&b.vote!==(proved.length===s.capacity-1)||b.vote===null&&b.proved?.length)fail(400,"invalid proof vote");
+  const wire=JSON.stringify([items,b.vote,[...proved].sort()]);
   const prev=a.batches[b.peerId];if(prev&&b.batch===prev.batch){if(prev.wire!==wire)fail(409,"batch replay mismatch");return {ack:b.batch}}
   if(b.batch!==(prev?.batch||0)+1)fail(409,"batch out of order");
   if(a.outcome)fail(409,"round already finished");
@@ -44,15 +48,20 @@ export class PulseCoordinator{
   // replay body is bounded and counted along with retained mailbox bytes.
   const caps={};for(const m of items)caps[m.to]=(caps[m.to]||0)+1;
   if(Object.entries(caps).some(([to,n])=>a.inbox[to].length+n>this.maxInbox))fail(413,"mailbox limit");
-  const outgoing=a.aborted?[]:items.map(m=>({to:m.to,entry:{from:b.peerId,seq:m.seq,sealed:m.sealed}}));
+  const outgoing=items.map(m=>({to:m.to,entry:{from:b.peerId,seq:m.seq,sealed:m.sealed}}));
   const mail=outgoing.reduce((n,m)=>n+JSON.stringify(m.entry).length+1,0);
   const cost=wire.length-(prev?.wire.length||0)+mail+(prev?0:256);
   if(s.bytes+cost>this.maxBytes)fail(413,"room signaling byte budget exhausted");
   s.bytes+=cost;a.mailBytes+=mail;for(const m of outgoing)a.inbox[m.to].push(m.entry);
   a.batches[b.peerId]={batch:b.batch,wire};
   if(b.vote!==null){
-   a.votes[b.peerId]=b.vote;if(b.vote===false)a.aborted=true;
-   if(count(a.votes)===s.capacity){const ready=!a.aborted&&Object.values(a.votes).every(Boolean);a.outcome={allReady:ready,retry:!ready&&b.attempt+1<s.budget,attempt:b.attempt};
+   a.votes[b.peerId]=[...proved].sort();
+   // Two-ended agreement per edge. A single failed edge does not cancel
+   // unrelated successful handshakes. Only mutually proved links survive.
+   if(count(a.votes)===s.capacity){
+    const kept={};for(const id of s.roster)kept[id]=a.votes[id].filter(to=>a.votes[to].includes(id));
+    const ready=s.roster.every(id=>kept[id].length===s.capacity-1);
+    a.aborted=!ready;a.outcome={allReady:ready,retry:!ready&&b.attempt+1<s.budget,attempt:b.attempt,kept};
     s.bytes-=a.mailBytes;a.mailBytes=0;for(const k of s.roster)a.inbox[k]=[];
     if(ready)s.completed=true;else if(a.outcome.retry){s.current=b.attempt+1;s.rounds.push(round(s.roster))}}
   }
@@ -65,7 +74,7 @@ export class PulseCoordinator{
   const a=s.rounds[b.attempt];if(!a)fail(409,"invalid round");
   if(stage==="push")return {ack:b.batch};
   if(stage!=="pull")fail(404,"invalid stage");
-  if(a.outcome)return {cursor:b.cursor,messages:[],aborted:a.aborted,outcome:a.outcome};
+  if(a.outcome)return {cursor:b.cursor,messages:[],aborted:a.aborted,outcome:{allReady:a.outcome.allReady,retry:a.outcome.retry,attempt:a.outcome.attempt,keep:a.outcome.kept[b.peerId]}};
   if(b.waitOutcome)return null;
   if(a.aborted)return {cursor:b.cursor,messages:[],aborted:true,outcome:null};
   const inbox=a.inbox[b.peerId],messages=[];let responseBytes=0;for(const m of inbox.slice(b.cursor,b.cursor+64)){const n=m.sealed.length+128;if(responseBytes+n>400000)break;responseBytes+=n;messages.push(m)}

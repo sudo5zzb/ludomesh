@@ -28,7 +28,9 @@ export class PeerLink extends Emitter{
    const value={candidate:c.candidate,sdpMid:c.sdpMid??null,sdpMLineIndex:c.sdpMLineIndex??null,usernameFragment:c.usernameFragment??null};
    if(typeof value.candidate==="string"&&value.candidate.length<=2048)this.emit("candidate",value);
   });
-  this.#pc.addEventListener("icegatheringstatechange",()=>{if(this.#pc.iceGatheringState==="complete")this.emit("candidate",null)});
+  // Do not synthesize an end marker from a state event: callbacks may be
+  // coalesced while the tab is suspended. Pulse drains the SDP snapshot when
+  // gathering completes, then emits an ordered end marker.
   this.#pc.addEventListener("iceconnectionstatechange",()=>this.#update());
   this.#pc.addEventListener("datachannel",e=>{if(this.initiator){e.channel.close();return;}this.#attach(e.channel);});
   if(this.initiator)for(const [name,opts] of Object.entries(OPTIONS))this.#attach(this.#pc.createDataChannel(name,opts));
@@ -63,6 +65,16 @@ export class PeerLink extends Emitter{
  async answer(offer,{trickle=false}={}){if(this.initiator)throw Error("only answerer accepts offer");return this.#exclusive(async()=>{if(this.#pc.signalingState!=="stable")throw Error("not stable");await this.#remote(offer,"offer");return this.#local("answer",false,trickle);});}
  async accept(answer){if(!this.initiator)throw Error("only offerer accepts answer");return this.#exclusive(()=>this.#remote(answer,"answer"));}
  get gatheringComplete(){return this.#pc.iceGatheringState==="complete";}
+ localCandidateSnapshot(){
+  const media=[];let section=null;
+  for(const line of (this.#pc.localDescription?.sdp||"").split(/\r?\n/)){
+   if(line.startsWith("m=")){section={mid:null,index:media.length,candidates:[]};media.push(section)}
+   if(!section)continue;
+   if(line.startsWith("a=mid:"))section.mid=line.slice(6);
+   if(line.startsWith("a=candidate:"))section.candidates.push(line.slice(2));
+  }
+  return media.flatMap(x=>x.candidates.map(candidate=>({candidate,sdpMid:x.mid,sdpMLineIndex:x.index,usernameFragment:null})));
+ }
  async addDirectCandidate(candidate){
   if(this.#closed||!this.#remoteFP)throw Error("remote description required before candidate");
   if(candidate===null){await this.#pc.addIceCandidate(null);return}

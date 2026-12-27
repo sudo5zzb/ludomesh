@@ -32,6 +32,9 @@ export class Room extends Emitter{
     const timer=setTimeout(()=>{this.#autoTimers.delete(peerId);if(!link.connected&&this.connectedPeers.some(x=>x!==peerId))this.restartPeer(peerId).catch(error=>this.emit("repairError",{peerId,error}));},1500);this.#autoTimers.set(peerId,timer);}});
   link.on("control",data=>{this.#control(peerId,data).catch(error=>this.emit("repairError",{peerId,error}));});
  }
+ // Only the setup controller may replace an uncommitted edge. Once
+ // gameplay begins the normal authenticated in-band repair path is used.
+ _dropBeforeCommit(peerId){if(this.#repairEnabled||this.#closed)throw Error("committed room edge cannot be replaced");const link=this.#links.get(peerId);if(!link)return;this.#links.delete(peerId);this.#generation.delete(peerId);link.close();}
  send(peerId,data,options){const l=this.#links.get(peerId);if(!l)throw Error("unknown peer");return l.send(data,options);}
  broadcast(data,options){const result={};for(const [id,l] of this.#links)result[id]=l.send(data,options);return result;}
  async stats(){const pairs={};for(const [i,l] of this.#links)pairs[i]=await l.stats();return {id:this.id,ready:this.ready,connectedPeers:this.connectedPeers,signalingRequests:this.signalingRequests,pairs};}
